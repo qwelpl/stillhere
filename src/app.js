@@ -1,0 +1,279 @@
+import { MotionField } from './motion.js'
+import { commandTest } from './stats.js'
+import { rng, schedule, COMMANDS } from './protocol.js'
+import { drawHeat, drawNull, drawTraces, drawTimeline } from './draw.js'
+import { initEye } from './eye.js'
+
+const $ = id => document.getElementById(id)
+const LONG = 320, FPS = 10, BLOCK = 12
+const PROTOS = {
+  full: { rest: 20, n: 8, isi: [11, 17] },
+  short: { rest: 10, n: 6, isi: [6, 9] },
+}
+const TAIL = 5 // seconds kept after the last command
+
+// --- views
+const views = ['setup', 'result', 'eye', 'how']
+function show(v) {
+  for (const id of views) $(id).hidden = id !== v
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v || (v === 'result' && b.dataset.go === 'setup')))
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  if (run) return
+  show(b.dataset.go)
+  if (b.dataset.go === 'eye') initEye()
+})
+
+// --- camera
+let stream = null, facing = 'environment'
+const cam = $('cam'), overlay = $('overlay')
+const work = document.createElement('canvas')
+const wctx = work.getContext('2d', { willReadFrequently: true })
+
+// ?replay=clip5 runs the whole live pipeline on a demo clip instead of the
+// camera, with that clip's command times. For checking the browser path
+// against the bench.
+const replay = new URLSearchParams(location.search).get('replay')
+let replayCmds = null
+
+async function startCam() {
+  if (replay) {
+    const list = await (await fetch('demo/clips.json')).json()
+    const c = list.find(x => x.file === replay + '.mp4')
+    replayCmds = c.cmds.map(([start, end]) => ({ start, end }))
+    cam.src = 'demo/' + c.file
+    cam.loop = false
+    await new Promise(r => cam.onloadeddata = r)
+    $('camhint').hidden = true
+    $('go').disabled = false
+    $('camBtn').disabled = true
+    return
+  }
+  if (stream) stream.getTracks().forEach(t => t.stop())
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+  } catch (e) {
+    $('camhint').textContent = 'No camera: ' + e.message
+    return
+  }
+  cam.srcObject = stream
+  await cam.play()
+  $('camhint').hidden = true
+  $('flip').hidden = false
+  $('go').disabled = false
+  $('camBtn').textContent = 'Camera on'
+  $('camBtn').disabled = true
+  // keep exposure and focus where they are once the person is framed;
+  // an auto-exposure step mid-test looks like movement everywhere
+  const tr = stream.getVideoTracks()[0]
+  setTimeout(() => {
+    const caps = tr.getCapabilities ? tr.getCapabilities() : {}
+    const adv = {}
+    if (caps.exposureMode?.includes('manual')) adv.exposureMode = 'manual'
+    if (caps.focusMode?.includes('manual')) adv.focusMode = 'manual'
+    if (caps.whiteBalanceMode?.includes('manual')) adv.whiteBalanceMode = 'manual'
+    if (Object.keys(adv).length) tr.applyConstraints({ advanced: [adv] }).catch(() => {})
+  }, 1500)
+}
+$('camBtn').onclick = startCam
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam() }
+
+function grab() {
+  const vw = cam.videoWidth, vh = cam.videoHeight
+  if (!vw) return null
+  const k = LONG / Math.max(vw, vh)
+  const w = Math.round(vw * k), h = Math.round(vh * k)
+  if (work.width !== w || work.height !== h) { work.width = w; work.height = h }
+  wctx.drawImage(cam, 0, 0, w, h)
+  const d = wctx.getImageData(0, 0, w, h).data
+  const g = new Float32Array(w * h)
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]
+  return { g, w, h }
+}
+
+// --- voice
+let recorded = null
+$('voice').onchange = () => { $('recrow').hidden = $('voice').value !== 'rec' }
+let mr = null
+$('recbtn').onpointerdown = async () => {
+  try {
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const chunks = []
+    mr = new MediaRecorder(mic)
+    mr.ondataavailable = e => chunks.push(e.data)
+    mr.onstop = () => {
+      mic.getTracks().forEach(t => t.stop())
+      recorded = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }))
+      $('recstate').textContent = 'Recorded. It will be played for every command.'
+      new Audio(recorded).play()
+    }
+    mr.start()
+    $('recstate').textContent = 'Recording...'
+  } catch (e) {
+    $('recstate').textContent = 'No microphone: ' + e.message
+  }
+}
+$('recbtn').onpointerup = $('recbtn').onpointerleave = () => { if (mr?.state === 'recording') mr.stop() }
+
+// resolves with the clock time when the command finished playing
+function say(cmd, clock) {
+  return new Promise(res => {
+    const done = () => res(clock())
+    if ($('voice').value === 'rec' && recorded) {
+      const a = new Audio(recorded)
+      a.onended = done
+      a.onerror = done
+      a.play().catch(done)
+      return
+    }
+    if (!('speechSynthesis' in window)) return done()
+    const u = new SpeechSynthesisUtterance(COMMANDS[cmd].say)
+    u.rate = 0.9
+    u.onend = done
+    u.onerror = done
+    speechSynthesis.speak(u)
+    // some engines never fire onend
+    setTimeout(done, 4000)
+  })
+}
+
+// --- the test
+let run = null
+
+$('go').onclick = () => {
+  const proto = PROTOS[$('len').value]
+  const seed = (Math.random() * 2 ** 32) >>> 0
+  const cmds = replayCmds ? replayCmds.map(c => ({ ...c })) : schedule(rng(seed), proto)
+  const sham = $('sham').checked
+  // iOS only lets speech start from a tap; prime it now
+  if ('speechSynthesis' in window && !sham) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(' '), { volume: 0 }))
+  const t0 = performance.now()
+  if (replay) { cam.currentTime = 0; cam.playbackRate = +(new URLSearchParams(location.search).get('rate') || 1); cam.play() }
+  run = {
+    cmd: $('cmd').value, sham, seed, proto, cmds, ends: [], next: 0,
+    clock: replay ? () => cam.currentTime : () => (performance.now() - t0) / 1000,
+    mf: null, last: 0, shakes: 0, frames: 0, energy: [], snap: null, done: false,
+  }
+  $('controls').hidden = true
+  $('running').hidden = false
+  $('clock').hidden = false
+  $('warn').hidden = true
+  loop()
+}
+
+$('stop').onclick = () => {
+  if (!run) return
+  speechSynthesis?.cancel()
+  run = null
+  $('controls').hidden = false
+  $('running').hidden = true
+  $('clock').hidden = true
+  $('said').hidden = true
+}
+
+function loop() {
+  if (!run) return
+  const r = run
+  const t = r.clock()
+  if (t - r.last >= 1 / FPS - 0.004) {
+    r.last = t
+    const f = grab()
+    if (f) {
+      if (!r.mf) r.mf = new MotionField(f.w, f.h, { block: BLOCK, lag: 1 })
+      if (r.mf.push(f.g, t)) {
+        const m = r.mf.mag[r.mf.mag.length - 1]
+        const top = Float32Array.from(m).sort()
+        r.energy.push([t, top[Math.floor(top.length * 0.95)]])
+        // a moved phone or someone walking through the shot
+        if (r.mf.cam[r.mf.cam.length - 1] > 3) r.shakes++
+        r.frames++
+      }
+    }
+  }
+
+  const c = r.cmds[r.next]
+  if (c && t >= c.start && !c.fired) {
+    c.fired = true
+    const i = r.next++
+    if (r.sham || replay) {
+      r.ends[i] = replay ? c.end : t + 1.5
+    } else {
+      $('said').textContent = COMMANDS[r.cmd].label
+      $('said').hidden = false
+      say(r.cmd, r.clock).then(te => { r.ends[i] = te; $('said').hidden = true })
+    }
+  }
+
+  const lastEnd = r.cmds[r.cmds.length - 1].start + 2
+  const total = replay ? Math.min(lastEnd + TAIL, cam.duration - 0.2) : lastEnd + TAIL
+  $('clock').textContent = `${fmt(t)} / ${fmt(total)}`
+  $('phase').textContent = t < r.cmds[0].start
+    ? `Resting baseline. Quiet in the room, ${Math.ceil(r.cmds[0].start - t)} s.`
+    : `Command ${Math.min(r.next, r.cmds.length)} of ${r.cmds.length}${r.sham ? ' (muted)' : ''}. Keep still and quiet.`
+  if (r.frames > 20 && r.shakes / r.frames > 0.1) {
+    $('warn').hidden = false
+    $('warn').textContent = 'The picture keeps jumping. Rest the phone on something solid.'
+  }
+  drawTimeline($('tl'), r, total, t)
+
+  if (t >= total && r.ends.length === r.cmds.length && r.ends.every(x => x != null)) return finish(r)
+  requestAnimationFrame(loop)
+}
+
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+function finish(r) {
+  run = null
+  $('clock').hidden = true
+  $('controls').hidden = false
+  $('running').hidden = true
+  // the picture the heat map sits on
+  const snap = document.createElement('canvas')
+  snap.width = cam.videoWidth; snap.height = cam.videoHeight
+  snap.getContext('2d').drawImage(cam, 0, 0)
+  const res = commandTest(r.mf, r.ends)
+  lastReport = { r, res }
+  render(r, res, snap)
+  show('result')
+}
+
+let lastReport = null
+
+function render(r, res, snap) {
+  const v = $('verdict')
+  if (!res) {
+    v.className = 'verdict'
+    v.innerHTML = '<h2>Not enough to go on</h2><p>Too few commands were recorded cleanly. Run it again with the phone held still.</p>'
+    return
+  }
+  const yes = res.p < 0.05
+  v.className = 'verdict ' + (yes ? 'yes' : 'no')
+  const what = COMMANDS[r.cmd].label.toLowerCase()
+  v.innerHTML = yes
+    ? `<h2>Movement followed the command</h2><p>After "${what}", movement at one spot was larger than at <span class="num">${Math.round((1 - res.p) * 100)}%</span> of ${res.shifts} shifted schedules. Chance of a result this strong with no response: <span class="num">p = ${res.p.toFixed(3)}</span>, corrected for every spot in the picture.</p>`
+    : `<h2>No movement tied to the command</h2><p><span class="num">p = ${res.p.toFixed(2)}</span>. This is not evidence that they can't hear you: sedation, fatigue, a tube over the mouth or a moved camera can all hide a response. Try another command or another time of day.</p>`
+  if (r.sham) v.innerHTML += '<p>This was a control run: the commands were muted, so a "yes" here would be a false alarm.</p>'
+  if (r.shakes / Math.max(1, r.frames) > 0.1) v.innerHTML += `<p>The camera moved in ${Math.round(100 * r.shakes / r.frames)}% of frames.</p>`
+  drawHeat($('heat'), snap, res, r.mf)
+  drawNull($('nullplot'), res)
+  $('nullcap').textContent = `Best-spot score with the real schedule (line) against the best-spot score for each of ${res.shifts} shifted schedules. Dashed: the 5% cutoff.`
+  drawTraces($('traces'), res)
+}
+
+$('again').onclick = () => show('setup')
+$('save').onclick = () => {
+  if (!lastReport) return
+  const { r, res } = lastReport
+  const out = {
+    app: 'stillhere', when: new Date().toISOString(), command: r.cmd, sham: r.sham,
+    schedule: r.cmds.map((c, i) => ({ start: +c.start.toFixed(2), end: +r.ends[i].toFixed(2) })),
+    frames: r.frames, cameraMovedFrames: r.shakes,
+    p: res?.p, shifts: res?.shifts, bestBlock: res?.best, grid: [r.mf.gx, r.mf.gy],
+    z: res ? Array.from(res.z, x => +x.toFixed(3)) : null,
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }))
+  a.download = `stillhere-${out.when.slice(0, 16).replace(/[:T]/g, '-')}.json`
+  a.click()
+}
+

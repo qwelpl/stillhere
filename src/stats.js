@@ -176,7 +176,7 @@ export function commandTest(mf, cmds, opts = {}) {
     }
     return tr
   })
-  return { p, z, zmax, crit, best, traces, span, fps, shifts: K, idx }
+  return { p, z, zmax, crit, best, traces, span, fps, shifts: K, idx, nullMax }
 }
 
 // --- the ways people decide this today, automated for comparison ---
