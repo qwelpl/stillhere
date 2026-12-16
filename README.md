@@ -6,7 +6,7 @@ About one in four people who appear completely unresponsive after a brain injury
 
 Stillhere runs the same kind of test in a browser on any phone, and its "yes" comes with a stated false-alarm rate.
 
-![result screen](docs/result-replay.jpg)
+![result screen](docs/result.png)
 
 ## How it works
 
@@ -67,7 +67,7 @@ The second tab plays eight of the held-out clips, some with a movement injected 
 node serve.mjs
 ```
 
-Open `http://localhost:8731` on the laptop. A phone needs HTTPS for the camera (any tunnel, or serve with a certificate). `?replay=clip8` runs the whole live pipeline on a demo clip instead of the camera, with that clip's command times.
+Open `http://localhost:8743` on the laptop. A phone needs HTTPS for the camera (any tunnel, or serve with a certificate). `?replay=clip8` runs the whole live pipeline on a demo clip instead of the camera, with that clip's command times.
 
 ```
 npm test                    # false-alarm calibration on noise, motion field checks
