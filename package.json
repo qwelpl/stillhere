@@ -1,0 +1,1 @@
+{"name":"stillhere","private":true,"type":"module","scripts":{"serve":"node serve.mjs","test":"node test/stats.mjs && node test/motion.mjs","bench":"node bench/run.mjs"}}
