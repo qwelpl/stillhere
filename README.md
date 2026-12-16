@@ -1,0 +1,91 @@
+# Stillhere
+
+A phone test for whether someone who looks unresponsive is following commands.
+
+About one in four people who appear completely unresponsive after a brain injury can follow commands in their head [1]. Many of them also make tiny movements when asked, too small to see at the bedside. Stony Brook's SeeMe study filmed 37 comatose patients with a lab camera and found eye opening to command 4.1 days before clinicians did, and mouth movements in 16 of 17 patients without a tube in the way; two blinded raters watching the same videos agreed with each other at kappa 0.44 [2]. Their video isn't public and their setup is a zoom camera on a tripod at the end of the bed.
+
+Stillhere runs the same kind of test in a browser on any phone, and its "yes" comes with a stated false-alarm rate.
+
+![result screen](docs/result-replay.jpg)
+
+## How it works
+
+1. **Protocol.** 20 s of quiet baseline, then one command ("Open your mouth", "Squeeze your hand", ...) spoken eight times on an irregular schedule, 11 to 17 s apart. The phone voice or a recorded familiar voice.
+2. **Motion.** Frames are shrunk to 320 px on the long side and cut into 12 px blocks. Each block gets a Lucas-Kanade displacement against the frame one second earlier, after the whole-picture shift (phone, bed, head drift) is found coarse to fine and removed, and the median block motion is subtracted. What's left is local deformation.
+3. **Evoked response.** For every block, the displacement vectors after each command are averaged across commands at each moment 0.3 to 3 s after the command ended (minus the same for 1.5 s before it). A movement repeated on cue survives the averaging; twitching that isn't tied to the command mostly cancels.
+4. **Decision.** The whole command schedule is slid circularly to every other position in the recording and the same score is computed. Breathing, ventilators and startles are all still there in those shifted copies, just not lined up with the commands. The best block's score with the real schedule is ranked against the best block's score for every shift (a max statistic, so looking at hundreds of blocks doesn't raise the false-alarm rate). Each block is scaled by its own motion variance over the whole recording, which is the same for every shift, so the test stays exact.
+
+The result screen shows where the movement was, each command's trace at that spot, and the real score against the shifted ones.
+
+A control run mutes the commands: the same procedure, where a "yes" can only be a false alarm.
+
+## Benchmark
+
+There is no public video of patients responding to commands. What can be measured on real video:
+
+- **False alarms:** AIR-400 [3] is 275 one-minute clips of sleeping infants from baby monitors: breathing, twitches, startles, blankets, parents' hands. Nobody in them responds to anything, so any "yes" on a random command schedule is a false alarm.
+- **Sensitivity:** the same clips with a small patch of the picture (a gaussian, sigma 9 px at 320 px wide, placed on a textured spot like a lip or lid edge) warped by a set amount for about 1.5 s after a command, on a random 70% of the commands (patients don't answer every time).
+
+The clips are one minute long, so the bench uses a shorter protocol than the app: 12 s rest, 5 commands 7.5 to 10.5 s apart. Settings (12 px blocks, 1 s lag) were chosen on subjects S01-S05; S06-S10 were not used to pick anything.
+
+Compared against three ways the decision gets made without this test, each run on the same motion signal:
+
+- **Rater rule:** SeeMe's blinded-rater criteria, automated: a trial counts if the best block's post-minus-pre motion beats the resting baseline's mean + 2 SD, and the session counts if at least 30% of trials do.
+- **t-test at the best block:** a one-sample t-test per block, smallest p wins.
+- **t-test, Bonferroni:** the same, divided by the number of blocks.
+
+Held out, subjects S06-S10: 135 clips, 4 random schedules each (540 runs per column). Columns are how far the patch moved, in pixels at 320 px wide and as a share of the picture width. On a phone with the face filling the frame, 0.25% of the width is roughly half a millimetre.
+
+| method | no movement (false alarms) | 0.1 px | 0.2 px | 0.3 px | 0.5 px | 0.8 px |
+|---|---|---|---|---|---|---|
+| **Stillhere** (p < 0.05) | **5.0%** | 14.8% | 38.3% | **52.0%** | **66.7%** | **76.1%** |
+| Rater rule (k = 2, 30% of trials) | 11.9% | 12.0% | 12.0% | 13.7% | 27.8% | 55.0% |
+| t-test, best block (p < 0.05) | 78.0% | 80.4% | 84.3% | 86.7% | 89.1% | 91.1% |
+| t-test, Bonferroni | 6.3% | 7.2% | 9.3% | 11.1% | 14.3% | 16.1% |
+| Rater rule, k tuned to 5% on S01-S05 (k = 3) | 6.3% | 6.3% | 6.5% | 6.7% | 17.0% | 36.3% |
+| t-test, alpha tuned to 5% on S01-S05 | 3.9% | 4.3% | 6.5% | 7.4% | 10.7% | 12.2% |
+
+- The false-alarm rate is what it says it is: 5.0% on real footage, without tuning, because it comes from the shifted schedules of the same recording.
+- The obvious per-region test says "responded" 78% of the time when nobody did. Looking at a couple of hundred regions and keeping the best one does that.
+- At the same false-alarm rate (rater rule with k tuned on the other subjects), Stillhere catches the 0.5 px movement 3.9 times as often (66.7% vs 17.0%) and the 0.3 px one 7.8 times as often (52.0% vs 6.7%).
+
+Tuning-subject numbers are in `bench/results.md` and look the same (Stillhere 6.1% false alarms there).
+
+Run it: `node bench/run.mjs S06,S07,S08,S09,S10 4` (needs the AIR-400 clips in `data/air400`, about 25 minutes).
+
+What this doesn't show: these are infants under blankets on a fixed monitor, not adults in an ICU bed, and the "responses" are a synthetic warp, not a real lip or lid. The false-alarm numbers are on real footage; the sensitivity numbers are on real footage with a fake movement. Nothing here has been tested on a patient.
+
+## Can you see it?
+
+The second tab plays eight of the held-out clips, some with a movement injected after some commands, and asks whether the baby responded before showing what the app said. It's a quick way to feel the difference between watching and counting.
+
+![can you see it](docs/eye-test.jpg)
+
+## Run
+
+```
+node serve.mjs
+```
+
+Open `http://localhost:8731` on the laptop. A phone needs HTTPS for the camera (any tunnel, or serve with a certificate). `?replay=clip8` runs the whole live pipeline on a demo clip instead of the camera, with that clip's command times.
+
+```
+npm test                    # false-alarm calibration on noise, motion field checks
+node bench/run.mjs          # AIR-400 benchmark
+node bench/clips.mjs        # rebuild demo/ for the "Can you see it?" tab
+```
+
+No dependencies. Everything runs on the phone; no video leaves it, and the saved report has numbers only.
+
+## Limits
+
+- Not a medical device, not tested on patients.
+- A "no" doesn't mean the person can't hear: sedation, a tube over the mouth, fatigue or a moved camera hide responses.
+- The phone has to stay still and the room quiet. Someone touching the bed on cue would be detected as a response; so would a phone speaker shaking a loose stand. The control run catches the second.
+- Circular shifting assumes the patient's spontaneous movement doesn't change systematically over a few minutes; a patient who becomes more restless toward the end of a session breaks that.
+
+## References
+
+1. Bodien YG et al. Cognitive motor dissociation in disorders of consciousness. N Engl J Med 2024;391:598-608.
+2. Cheng X et al. Computer vision detects covert voluntary facial movements in unresponsive brain injury patients. Commun Med 2025. https://doi.org/10.1038/s43856-025-01042-y
+3. Song L et al. Overcoming small data limitations in video-based infant respiration estimation (AIR-400). WACV 2026. https://arxiv.org/abs/2512.06888, dataset https://coe.northeastern.edu/Research/AClab/AIR-400/
