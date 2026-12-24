@@ -5,7 +5,7 @@ export const W0 = 320, H0 = 180, FPS = 10
 
 export function decode(file) {
   return new Promise((res, rej) => {
-    const ff = spawn('ffmpeg', ['-v', 'error', '-i', file, '-vf', `scale=${W0}:${H0}`, '-r', String(FPS), '-f', 'rawvideo', '-pix_fmt', 'gray', '-'])
+    const ff = spawn('ffmpeg', ['-v', 'error', '-threads', '1', '-i', file, '-vf', `scale=${W0}:${H0}`, '-r', String(FPS), '-f', 'rawvideo', '-pix_fmt', 'gray', '-'])
     const chunks = []
     ff.stdout.on('data', d => chunks.push(d))
     ff.on('close', c => {

@@ -125,6 +125,9 @@
       <p>Stillhere does the same kind of test on any phone, and puts a number on how likely the "yes" is to be chance.</p>
       <h2>How it measures</h2>
       <p>Every frame is cut into small blocks. Each block gets a Lucas-Kanade displacement against the frame one second earlier, after the shift of the whole picture (the phone, the bed, the head drifting) is removed, so what is left is local: a lip pulling, a lid lifting.</p>
+      <h2>Where the AI comes in</h2>
+      <p>Two small trained models, both running on the phone. A person detector (EfficientDet-Lite0, trained on COCO) finds the patient, and only blocks on the patient are tested, so a nurse or parent reacting to the voice can't count as a response. And instead of a fixed window after each command, the score weights each moment after the command by how much it looks like a response. Those weights were learned by logistic regression on recordings of five babies and checked on five others.</p>
+      <p>Neither model gets the final say. Whatever they produce is put through the test below, which holds the false-alarm rate at 5% however the score was built.</p>
       <h2>How it decides</h2>
       <p>The command is given eight times on an irregular schedule. For each block, the displacement vectors after every command are averaged together; a movement repeated on cue survives the averaging, random twitching mostly cancels out. Then the whole schedule is slid along the recording to every other position and the same score is computed. Breathing, the ventilator, a startle, all of it is still there in those shifted copies, just not lined up with the commands. If the real schedule scores above 95% of its shifted copies (taking the best block each time, so looking at hundreds of blocks doesn't inflate the chance of a fluke), the answer is yes, with a false-alarm rate of 5%.</p>
       <h2>What it is not</h2>

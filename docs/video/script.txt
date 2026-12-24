@@ -1,0 +1,15 @@
+[1 title] About one in four people who look completely unresponsive after a brain injury can still follow commands in their head. Bedside exams miss most of them, and families are asked to make decisions about life support in the first few days.
+
+[2 seeme] In 2025, researchers at Stony Brook showed that a camera can catch tiny face movements to command, days before doctors notice. But it needed a lab camera, and human raters who often disagreed about what counted as a response.
+
+[3 setup] Stillhere does this test on any phone. You prop the phone at the bedside, pick a command, and press start. It waits through twenty seconds of quiet, then says the command eight times, on an irregular schedule.
+
+[4 result yes] Here is a replay of a real recording, with a small movement added after some of the commands. Stillhere says the movement followed the command, with a p value of 0.024. The heat map shows where, and each line is one command.
+
+[5 how] Two small AI models run on the phone. A person detector finds the patient, so a nurse reacting to the voice can't count. A learned filter scores how much the movement after each command looks like a response. Then a permutation test slides the whole command schedule along the recording, hundreds of times, and only says yes if the real schedule beats ninety five percent of the shifted ones. That keeps false alarms at five percent, however the score was built.
+
+[6 bench] We tested it on two hundred seventy five real videos where nobody was responding. On subjects it never saw, it said yes five percent of the time, as promised. A simple per region t test said yes seventy eight percent of the time. At the same false alarm rate, Stillhere caught a half pixel movement sixty seven percent of the time, against seventeen percent for the tuned rater rule.
+
+[7 eye] The Can you see it screen lets you watch the same clips, guess, and then see the answer.
+
+[8 limits] It hasn't been tested on patients yet. That is the next step, next to the standard bedside exam, with consent. Stillhere. Because some people who can't move are still there.

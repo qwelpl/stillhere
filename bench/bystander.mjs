@@ -19,7 +19,7 @@ import { decode, inject, W0, H0, FPS } from './video.mjs'
 const REPS = +(process.argv[2] || 1)
 const SUBJ = ['S06', 'S07', 'S08', 'S09', 'S10']
 const AMP = +(process.env.AMP || 0.5), BY = +(process.env.BY || 1.0)
-const SW = 160, W = W0 + SW, PAD = +(process.env.PAD ?? 0.1)
+const SW = 160, W = W0 + SW, PAD = +(process.env.PAD ?? 0)
 const PROTO = { rest: 12, n: 5, isi: [7.5, 10.5], speech: 1.2 }
 const root = path.resolve('data/air400')
 const boxes = JSON.parse(fs.readFileSync('bench/boxes.json'))

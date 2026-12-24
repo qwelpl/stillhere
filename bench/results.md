@@ -22,3 +22,25 @@ tuning (S01-S05): 560 null runs
 | t-test, tuned (p < 5.8e-5) | 5.0% | 5.2% | 7.0% | 9.3% | 11.6% | 15.0% |
 
 [exited with code 0]
+
+## Person detector, bystander in shot (bench/bystander.mjs)
+
+Held-out clip (patient, 320 px) with a 160 px strip from another subject's clip beside it (bystander). Bystander moves 1 px after 70% of commands; patient moves 0.5 px when responding. Patient box from EfficientDet-Lite0 on the patient clip alone. 135 clips x 2 schedules = 270 runs per row.
+
+| patient | bystander | whole frame | person only (box pad 0) | person only (box pad 10%) |
+|---|---|---|---|---|
+| still | still | 4.8% | 5.9% | 6.3% |
+| still | moves | 80.4% | 6.7% | 15.2% |
+| responds | still | 67.0% | 68.1% | 68.1% |
+| responds | moves | 94.1% | 68.5% | 72.2% |
+
+A 10% pad reaches into the bystander strip, so the app uses the box unpadded.
+
+## Learned response weights (bench/learn.mjs, KERNEL=1 bench/run.mjs)
+
+Fitted on 70 tuning clips (S01-S05), 140 positives, 770 negatives. Held out S06-S10, 270 runs per column.
+
+| statistic | no movement | 0.3 px | 0.5 px |
+|---|---|---|---|
+| flat window (default before) | 5.2% | 53.0% | 68.1% |
+| learned weights | 3.0% | 56.3% | 68.5% |

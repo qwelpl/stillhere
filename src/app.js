@@ -240,7 +240,7 @@ function finish(r) {
   snap.width = cam.videoWidth; snap.height = cam.videoHeight
   snap.getContext('2d').drawImage(cam, 0, 0)
   const mask = boxMask(r.box, r.mf.gx, r.mf.gy)
-  const res = commandTest(r.mf, r.ends, { mask })
+  const res = commandTest(r.mf, r.ends, { mask, kernel })
   if (res) res.mask = mask, res.box = r.box
   lastReport = { r, res }
   render(r, res, snap)
@@ -249,6 +249,10 @@ function finish(r) {
 
 let lastReport = null
 loadDetector().catch(() => { })
+// response shape learned from the tuning clips (bench/learn.mjs); the flat
+// window is used if it can't be loaded
+let kernel = null
+fetch(new URL('./kernel.json', import.meta.url)).then(r => r.json()).then(k => { kernel = k.kernel }).catch(() => { })
 
 function render(r, res, snap) {
   const v = $('verdict')

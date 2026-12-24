@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>cards</title>
+<style>
+  html, body { margin: 0; background: #12161a; color: #e7e4dc; font: 400 28px/1.35 -apple-system, "Helvetica Neue", sans-serif; }
+  .card { width: 1280px; height: 720px; box-sizing: border-box; padding: 96px 120px; display: none; flex-direction: column; justify-content: center; }
+  .card.on { display: flex; }
+  h1 { font-size: 64px; margin: 0 0 24px; font-weight: 600; letter-spacing: -0.5px; }
+  .big { font-size: 140px; font-weight: 600; color: #5fc4a8; line-height: 1; margin-bottom: 20px; }
+  .dim { color: #8d949b; }
+  .src { color: #8d949b; font-size: 20px; margin-top: 40px; }
+  table { border-collapse: collapse; font-size: 26px; margin-top: 12px; }
+  td, th { padding: 10px 28px 10px 0; text-align: left; }
+  th { color: #8d949b; font-weight: 400; font-size: 20px; }
+  .bar { height: 26px; background: #5fc4a8; display: inline-block; vertical-align: middle; }
+  .bar.o { background: #8d949b; }
+  .bar.c { background: #e3a63b; }
+  .num { font-family: ui-monospace, Menlo, monospace; }
+</style>
+<div class="card" id="c1">
+  <div class="big">1 in 4</div>
+  <h1>people who look unresponsive after a brain injury can still follow commands.</h1>
+  <div class="dim">Bedside exams miss most of them.</div>
+  <div class="src">Bodien et al., New England Journal of Medicine, 2024</div>
+</div>
+<div class="card" id="c2">
+  <h1>A camera can see what the bedside exam misses.</h1>
+  <div class="dim">SeeMe found eye opening to command 4.1 days before clinicians did. It needed a lab camera, and its raters agreed at kappa 0.44.</div>
+  <div class="src">Cheng et al., Communications Medicine, 2025</div>
+</div>
+<div class="card" id="c3">
+  <h1>Stillhere</h1>
+  <div class="dim">The same test on any phone, with a false alarm rate it can state.</div>
+</div>
+<div class="card" id="c6">
+  <h1>275 real videos. Nobody responding.</h1>
+  <table>
+    <tr><th>Held out subjects</th><th>False alarms</th><th>Catches a 0.5 px movement</th></tr>
+    <tr><td>Stillhere</td><td><span class="bar" style="width:25px"></span> <span class="num">5.0%</span></td><td><span class="bar" style="width:333px"></span> <span class="num">66.7%</span></td></tr>
+    <tr><td>Rater rule, tuned</td><td><span class="bar c" style="width:31px"></span> <span class="num">6.3%</span></td><td><span class="bar c" style="width:85px"></span> <span class="num">17.0%</span></td></tr>
+    <tr><td>t test, best region</td><td><span class="bar o" style="width:390px"></span> <span class="num">78.0%</span></td><td class="dim">not usable</td></tr>
+  </table>
+  <div class="src">AIR-400 infant videos, subjects 6 to 10. Tuned on subjects 1 to 5. Movement injected after 70% of commands.</div>
+</div>
+<div class="card" id="c8">
+  <h1>Not tested on patients yet.</h1>
+  <div class="dim">Next is recording in a neuro ICU, next to the standard exam, with consent.</div>
+  <div class="src">Built with help from Claude, an AI assistant. Data from AIR-400. Person detection with MediaPipe.</div>
+</div>
+<script>
+  const n = new URLSearchParams(location.search).get('n') || '1'
+  document.getElementById('c' + n).classList.add('on')
+</script>

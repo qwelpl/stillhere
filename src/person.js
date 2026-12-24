@@ -37,7 +37,7 @@ export function findPerson(img) {
 }
 
 // union of several looks, padded, as a block mask for a gx*gy grid
-export function boxMask(box, gx, gy, pad = 0.1) {
+export function boxMask(box, gx, gy, pad = 0) {
   const m = new Uint8Array(gx * gy)
   if (!box) return m.fill(1)
   const x0 = box.x - pad * box.w, x1 = box.x + box.w * (1 + pad)

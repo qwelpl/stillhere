@@ -1,43 +1,79 @@
 # Submission kit
 
-Nothing here has been submitted anywhere. Code started 2026-12-16.
+Nothing here has been submitted anywhere. Code started 2026-12-16. Everything under the Devpost heading is written to paste as is, with no colons, semicolons or em dashes.
 
-## Where it fits
+## NeuroAI Hackathon checklist
 
-| Event | Dates | Fit | Check before entering |
-|---|---|---|---|
-| NeuroAI Hackathon (Devpost, NeuroAI Initiative) | Dec 13 to Dec 27, 2026 (11:45 pm EST) | High school only, ages 13-18. Neuroscience + AI. Majority of the project must be built during the event; this one was started Dec 16. | Rules page (Devpost blocked automated reads); AI-assistance disclosure. |
-| BR41N.IO Designers' Hackathon, BCI & Neurotech Spring School | Apr 24-25, 2027, online | Open to anyone; own-idea projects allowed. Neurotech judges. Prize $1,000 / 600 / 400 per category. | Whether code written before the event is allowed (not stated); age rules (not stated). |
-| General under-18 hackathons with a health track | Jan-Feb 2027 | Same list as Tachy's (Syntax Hacks, unihacks, Teens in AI). | Don't enter the same event with both Tachy and Stillhere unless multiple entries are allowed. |
+- Open to high school students, solo entries allowed, earlier and in-progress projects allowed.
+- Deadline December 27, 2026, 8.45 pm PST (11.45 pm EST). Winners December 31.
+- Devpost terms ask for a parent or guardian's consent for anyone under the age of majority.
+- The rules ask that every third-party resource, dataset, library and AI tool is acknowledged (see Built with and Acknowledgements below), and that the entrant can explain the project. Read the "How it decides" page in the app until you can explain the test without notes.
+- Judged on creativity, relevance to neuroscience and AI, scientific and technical understanding, potential impact and quality of presentation.
 
-NeuroHack 2027 (CTU Prague, March) is three fixed EEG data challenges, so it doesn't fit this project.
+## Devpost
 
-## One line
+### Tagline
 
-A phone test that shows whether someone who looks unresponsive is following commands, with a false-alarm rate it can state.
+A phone test that shows whether someone who looks unresponsive is following commands, with a false alarm rate it can state.
 
-## Devpost text
+### Inspiration
 
-**Inspiration.** One in four people who look completely unresponsive after a brain injury can follow commands in their head (Bodien, NEJM 2024). Families are asked to make decisions about life support in the first days, based on bedside exams that miss them. A 2025 study (SeeMe, Stony Brook) showed that a camera catches tiny facial movements to command days before clinicians do, but it used a lab camera on a tripod and the decision about what counts as a response was left to raters who agreed with each other at kappa 0.44.
+About one in four people who look completely unresponsive after a brain injury can still follow commands in their head (Bodien and colleagues, NEJM 2024). Families are often asked to make decisions about life support in the first days, based on bedside exams that miss these people. In 2025 a team at Stony Brook showed that a camera can pick up tiny facial movements to command days before clinicians notice them (SeeMe, Communications Medicine 2025). Their setup used a lab camera, and the call on what counts as a response was left to human raters, who agreed with each other at a kappa of only 0.44. We wanted the same test on any phone, with a yes or no that comes with an honest chance of being wrong.
 
-**What it does.** Prop a phone at the bedside. Stillhere gives 20 seconds of quiet, then says a command ("Open your mouth", "Squeeze your hand") eight times on an irregular schedule, in the phone's voice or a family member's recorded voice. It tracks every part of the picture, then answers one question: did movement follow the command more than it follows random moments in the same recording? The answer comes with a p-value corrected for looking everywhere at once, a heat map of where the movement was, and every command's trace.
+### What it does
 
-**How we built it.** Plain JavaScript, no dependencies, runs entirely on the phone. Block-wise Lucas-Kanade motion against the frame a second earlier, after removing the shift of the whole picture. Displacement vectors are averaged across commands so a repeated movement survives and random twitching cancels. The decision is a circular-shift permutation test with a max statistic over blocks: the whole command schedule is slid to every other position in the same recording, so breathing and startles stay in the null exactly as they are.
+You prop a phone at the bedside. Stillhere waits through 20 seconds of quiet, then says a command such as "Open your mouth" or "Squeeze my hand" eight times on an irregular schedule, in the phone's voice or in a recorded family member's voice. It measures movement in every part of the picture and then answers one question. Did movement follow the command more closely than it follows random moments in the same recording?
 
-**Benchmark.** 275 real one-minute baby-monitor clips (AIR-400) where nobody responds to anything. On the held-out half, Stillhere says "yes" 5.0% of the time, as promised; the obvious per-region t-test says yes 78% of the time and an automated version of the rater rule 11.9%. With small movements injected after some commands, at the same 5% false-alarm rate Stillhere catches a 0.5 px movement (0.16% of the picture width) 67% of the time against 17% for the tuned rater rule.
+The answer comes with a p value that is corrected for looking everywhere at once, a heat map of where the movement happened, and a trace for each command. A control mode mutes the commands so you can see a "no" on the same person. A second screen, "Can you see it?", lets you watch real clips and guess before the app answers.
 
-**Challenges.** Our first version estimated each region's scale from the shifted copies themselves and quietly gave 13% false alarms instead of 5% on pure noise. Scaling by a number that doesn't change with the shift fixed it.
+### How we built it
 
-**What's next.** Recording with consent in a neuro ICU, next to the clinical exam, to measure sensitivity on real patients.
+It is plain JavaScript with no build step, and everything runs on the phone. Nothing is uploaded.
 
-## Demo (90 s)
+1. Motion. Each frame is split into 12 pixel blocks. Each block gets a Lucas Kanade displacement against the frame one second earlier, after the shift of the whole picture is removed, so a moved phone or a drifting head does not count.
+2. Where to look (AI). A pretrained person detector (EfficientDet Lite0 through MediaPipe) finds the patient, and only blocks on the patient are tested.
+3. What a response looks like (AI). The displacement vectors after each command are averaged across commands, so a repeated movement survives and random twitching cancels. Each moment after the command is then weighted by how much it tends to look like a response. Those weights were learned with logistic regression on recordings of five infants and checked on five others.
+4. The decision (statistics). The whole command schedule is slid to every other position in the same recording and scored again. Breathing, startles and the ventilator stay in those shifted copies, just not lined up with the commands. Taking the best block each time keeps the false alarm rate at 5% however many blocks there are. The learned parts can only change how strong the evidence is, never how often it says yes by chance.
 
-1. (10 s) The statistic: one in four.
-2. (30 s) Live: a teammate lies still, phone on a stand. Commands play; they make the smallest mouth movement they can. Result: yes, p shown, heat map on the mouth.
-3. (20 s) Control run: same, commands muted. Result: no.
-4. (20 s) "Can you see it?": a judge watches a clip and guesses; the app answers with p.
-5. (10 s) The limit: not tested on patients yet; this is what we'd measure next.
+### How we tested it
 
-## Disclosure
+We used AIR-400, 275 one minute videos of sleeping infants, as recordings where nobody is responding to anything. Any "yes" on a random command schedule is therefore a false alarm. To measure sensitivity we warped a small patch of the picture after 70% of the commands, about the size of a lip twitch. Everything was tuned on subjects 1 to 5 and reported on subjects 6 to 10.
 
-Built with help from an AI coding assistant. Say so wherever the rules ask.
+On the held out subjects, across 540 runs with no response, Stillhere said "yes" 5.0% of the time. A per block t test said yes 78.0% of the time, and an automated version of the human rater rule said yes 11.9% of the time. With the rater rule tuned to a similar false alarm rate (6.3%), it caught a 0.5 pixel movement 17.0% of the time. Stillhere caught the same movement 66.7% of the time. That movement is 0.16% of the picture width.
+
+The learned response weights brought false alarms from 5.2% down to 3.0% in a separate held out run, while catching 56.3% of 0.3 pixel movements against 53.0% before.
+
+We also tested the person detector with someone else in the picture who moves after each command, the way a nurse or parent might react to the voice. Testing the whole frame, that bystander produced a false "yes" 80.4% of the time. Testing only the person the detector found, it was 6.7%, and the patient's own small movements were still caught 68.5% of the time (270 runs each).
+
+### Challenges
+
+Our first version estimated each block's spread from the shifted copies themselves. On pure noise it said "yes" 14% to 18% of the time instead of 5%, because the shifted copies are few and strongly correlated. Scaling each block by a number that does not change with the shift fixed it, and a check on 200 simulated recordings now holds at 5%.
+
+The person detector found the infants in all 275 clips, but often with low confidence (0.2 to 0.6) because they are asleep under blankets. We kept the threshold low, and the app draws the box so the user can check it is on the patient.
+
+### Accomplishments
+
+A false alarm rate that holds on real recordings it never saw, and that it states on every result. Nearly four times the sensitivity of the tuned rater rule at a matched false alarm rate.
+
+### What we learned
+
+Most of the work in a medical test is in being sure about the case where nobody moves. Small trained models are most useful when a statistical test sits around them and keeps them honest.
+
+### What's next
+
+Recording with consent in a neuro ICU, next to the standard bedside exam, to measure sensitivity on real patients. Testing with adults, who were not in the benchmark. Letting the user pick which person is the patient when the detector finds more than one.
+
+### Built with
+
+JavaScript, HTML canvas, Web Speech API, MediaPipe Tasks Vision, EfficientDet Lite0, Node.js, ffmpeg
+
+### Acknowledgements
+
+- AIR-400 infant respiration dataset, used only for testing and for fitting the response weights.
+- MediaPipe Tasks Vision (Google, Apache 2.0) and the EfficientDet Lite0 COCO model, for person detection.
+- Bodien and colleagues, NEJM 2024, and Cheng and colleagues (SeeMe), Communications Medicine 2025, for the clinical background.
+- Claude, an AI assistant from Anthropic, helped come up with the idea and wrote most of the code and this text. Every number here comes from running the code in this repository.
+
+## Demo video
+
+docs/video/stillhere-demo.mp4, narration in docs/video/script.txt.
