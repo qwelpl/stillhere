@@ -65,3 +65,5 @@ figcaption { color: var(--dim); font-size: 12.5px; margin-top: 6px; }
 
 .prose h2 { font-size: 16px; margin: 8px 0 0; }
 .prose p { margin: 0; color: #cfccc4; }
+
+.verdict .small { font-size: 13px; }

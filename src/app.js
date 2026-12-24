@@ -3,6 +3,7 @@ import { commandTest } from './stats.js'
 import { rng, schedule, COMMANDS } from './protocol.js'
 import { drawHeat, drawNull, drawTraces, drawTimeline } from './draw.js'
 import { initEye } from './eye.js'
+import { loadDetector, findPerson, boxMask, union } from './person.js'
 
 const $ = id => document.getElementById(id)
 const LONG = 320, FPS = 10, BLOCK = 12
@@ -153,6 +154,7 @@ $('go').onclick = () => {
     cmd: $('cmd').value, sham, seed, proto, cmds, ends: [], next: 0,
     clock: replay ? () => cam.currentTime : () => (performance.now() - t0) / 1000,
     mf: null, last: 0, shakes: 0, frames: 0, energy: [], snap: null, done: false,
+    box: null, looked: -1e9,
   }
   $('controls').hidden = true
   $('running').hidden = false
@@ -189,6 +191,12 @@ function loop() {
         r.frames++
       }
     }
+  }
+
+  // where the person is, looked up every few seconds; the union is tested
+  if (t - r.looked >= 8) {
+    r.looked = t
+    try { r.box = union(r.box, findPerson(cam)) } catch { }
   }
 
   const c = r.cmds[r.next]
@@ -231,13 +239,16 @@ function finish(r) {
   const snap = document.createElement('canvas')
   snap.width = cam.videoWidth; snap.height = cam.videoHeight
   snap.getContext('2d').drawImage(cam, 0, 0)
-  const res = commandTest(r.mf, r.ends)
+  const mask = boxMask(r.box, r.mf.gx, r.mf.gy)
+  const res = commandTest(r.mf, r.ends, { mask })
+  if (res) res.mask = mask, res.box = r.box
   lastReport = { r, res }
   render(r, res, snap)
   show('result')
 }
 
 let lastReport = null
+loadDetector().catch(() => { })
 
 function render(r, res, snap) {
   const v = $('verdict')
@@ -250,8 +261,11 @@ function render(r, res, snap) {
   v.className = 'verdict ' + (yes ? 'yes' : 'no')
   const what = COMMANDS[r.cmd].label.toLowerCase()
   v.innerHTML = yes
-    ? `<h2>Movement followed the command</h2><p>After "${what}", movement at one spot was larger than at <span class="num">${Math.round((1 - res.p) * 100)}%</span> of ${res.shifts} shifted schedules. Chance of a result this strong with no response: <span class="num">p = ${res.p.toFixed(3)}</span>, corrected for every spot in the picture.</p>`
+    ? `<h2>Movement followed the command</h2><p>After "${what}", movement at one spot was larger than at <span class="num">${Math.round((1 - res.p) * 100)}%</span> of ${res.shifts} shifted schedules. Chance of a result this strong with no response: <span class="num">p = ${res.p.toFixed(3)}</span>, corrected for every spot ${res.box ? 'on the person' : 'in the picture'}.</p>`
     : `<h2>No movement tied to the command</h2><p><span class="num">p = ${res.p.toFixed(2)}</span>. This is not evidence that they can't hear you: sedation, fatigue, a tube over the mouth or a moved camera can all hide a response. Try another command or another time of day.</p>`
+  v.innerHTML += res.box
+    ? `<p class="small">Only the person was tested (dashed box, found by an on-device detector). Check that the box is on the patient.</p>`
+    : '<p class="small">No person was found in the picture, so every spot was tested.</p>'
   if (r.sham) v.innerHTML += '<p>This was a control run: the commands were muted, so a "yes" here would be a false alarm.</p>'
   if (r.shakes / Math.max(1, r.frames) > 0.1) v.innerHTML += `<p>The camera moved in ${Math.round(100 * r.shakes / r.frames)}% of frames.</p>`
   drawHeat($('heat'), snap, res, r.mf)
@@ -268,7 +282,7 @@ $('save').onclick = () => {
     app: 'stillhere', when: new Date().toISOString(), command: r.cmd, sham: r.sham,
     schedule: r.cmds.map((c, i) => ({ start: +c.start.toFixed(2), end: +r.ends[i].toFixed(2) })),
     frames: r.frames, cameraMovedFrames: r.shakes,
-    p: res?.p, shifts: res?.shifts, bestBlock: res?.best, grid: [r.mf.gx, r.mf.gy],
+    p: res?.p, shifts: res?.shifts, person: r.box, bestBlock: res?.best, grid: [r.mf.gx, r.mf.gy],
     z: res ? Array.from(res.z, x => +x.toFixed(3)) : null,
   }
   const a = document.createElement('a')

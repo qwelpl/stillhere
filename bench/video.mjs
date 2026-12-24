@@ -27,7 +27,7 @@ export function bump(t) {
 }
 
 // warp a gaussian patch by amp px (at 320 wide) along dir on responding trials
-export function inject(frames, cmds, amp, rand) {
+export function inject(frames, cmds, amp, rand, W = W0, H = H0) {
   const sig = 9
   // put it somewhere with texture (an edge, a fold, a hairline), the way a
   // lip or lid edge would be. On flat blanket a warp changes nothing and
@@ -35,19 +35,19 @@ export function inject(frames, cmds, amp, rand) {
   let cx = 0, cy = 0, bestE = -1
   const f0 = frames[0]
   for (let k = 0; k < 24; k++) {
-    const x = Math.round(W0 * (0.2 + 0.6 * rand())), y = Math.round(H0 * (0.2 + 0.6 * rand()))
+    const x = Math.round(W * (0.2 + 0.6 * rand())), y = Math.round(H * (0.2 + 0.6 * rand()))
     let e = 0
     for (let v = y - sig; v <= y + sig; v++) for (let u = x - sig; u <= x + sig; u++) {
-      const i = v * W0 + u
-      e += (f0[i + 1] - f0[i - 1]) ** 2 + (f0[i + W0] - f0[i - W0]) ** 2
+      const i = v * W + u
+      e += (f0[i + 1] - f0[i - 1]) ** 2 + (f0[i + W] - f0[i - W]) ** 2
     }
     if (e > bestE) { bestE = e; cx = x; cy = y }
   }
   const th = rand() * 2 * Math.PI, ux = Math.cos(th), uy = Math.sin(th)
   const onsets = cmds.filter(() => rand() < 0.7).map(c => c.end + 0.4 + rand() * 0.8)
   const R = Math.ceil(3 * sig)
-  const x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(W0 - 2, Math.ceil(cx + R))
-  const y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(H0 - 2, Math.ceil(cy + R))
+  const x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(W - 2, Math.ceil(cx + R))
+  const y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(H - 2, Math.ceil(cy + R))
   return frames.map((f, i) => {
     const t = i / FPS
     let a = 0
@@ -58,8 +58,8 @@ export function inject(frames, cmds, amp, rand) {
       const k = amp * a * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * sig * sig))
       const sx = x - k * ux, sy = y - k * uy
       const xi = Math.floor(sx), yi = Math.floor(sy), ax = sx - xi, ay = sy - yi
-      const j = yi * W0 + xi
-      g[y * W0 + x] = Math.round((f[j] * (1 - ax) + f[j + 1] * ax) * (1 - ay) + (f[j + W0] * (1 - ax) + f[j + W0 + 1] * ax) * ay)
+      const j = yi * W + xi
+      g[y * W + x] = Math.round((f[j] * (1 - ax) + f[j + 1] * ax) * (1 - ay) + (f[j + W] * (1 - ax) + f[j + W + 1] * ax) * ay)
     }
     return g
   })

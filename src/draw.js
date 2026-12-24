@@ -44,9 +44,20 @@ export function drawHeat(cv, snap, res, mf) {
   g.globalAlpha = 1
   const { gx, gy, bs } = mf
   const sx = w / mf.w, sy = h / mf.h
+  if (res.box) {
+    // what was left out of the test, greyed
+    g.fillStyle = 'rgba(12,14,16,0.55)'
+    for (let b = 0; b < gx * gy; b++) if (!res.mask[b]) g.fillRect((b % gx) * bs * sx, Math.floor(b / gx) * bs * sy, bs * sx, bs * sy)
+    const { x, y, w: bw, h: bh } = res.box
+    g.strokeStyle = C.ink
+    g.lineWidth = 1
+    g.setLineDash([6, 4])
+    g.strokeRect(x * w, y * h, bw * w, bh * h)
+    g.setLineDash([])
+  }
   for (let b = 0; b < gx * gy; b++) {
     const z = res.z[b]
-    if (z < 0.35) continue
+    if (z < 0.35 || (res.mask && !res.mask[b])) continue
     const x0 = (b % gx) * bs * sx, y0 = Math.floor(b / gx) * bs * sy
     g.fillStyle = `rgba(95,196,168,${Math.min(0.75, z * 0.5)})`
     g.fillRect(x0, y0, bs * sx, bs * sy)

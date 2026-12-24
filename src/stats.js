@@ -138,6 +138,9 @@ export function commandTest(mf, cmds, opts = {}) {
   for (let f = 0; f < n; f++) for (let b = 0; b < nb; b++) scale[b] += X[f][b] ** 2 + Y[f][b] ** 2
   for (let b = 0; b < nb; b++) scale[b] = scale[b] / n + 1e-9
   const norm = a => { for (let b = 0; b < nb; b++) a[b] /= scale[b]; return a }
+  // only blocks on the person count (all of them without a mask); the null
+  // takes its max over the same blocks, so the test stays exact
+  const on = o.mask || new Uint8Array(nb).fill(1)
   const obs = norm(evoked(X, Y, n, nb, idx, 0, post, pre, new Float64Array(nb)))
   const nullMax = []
   const sum = new Float64Array(nb)
@@ -145,13 +148,13 @@ export function commandTest(mf, cmds, opts = {}) {
   for (const k of shifts) {
     norm(evoked(X, Y, n, nb, idx, k, post, pre, tmp))
     let m = -Infinity
-    for (let b = 0; b < nb; b++) { sum[b] += tmp[b]; if (tmp[b] > m) m = tmp[b] }
+    for (let b = 0; b < nb; b++) { sum[b] += tmp[b]; if (on[b] && tmp[b] > m) m = tmp[b] }
     nullMax.push(m)
   }
   nullMax.sort((a, b) => a - b)
   const K = shifts.length
   let zmax = -Infinity, best = 0
-  for (let b = 0; b < nb; b++) if (obs[b] > zmax) { zmax = obs[b]; best = b }
+  for (let b = 0; b < nb; b++) if (on[b] && obs[b] > zmax) { zmax = obs[b]; best = b }
   let ge = 0
   for (const v of nullMax) if (v >= zmax) ge++
   const p = (ge + 1) / (K + 1)

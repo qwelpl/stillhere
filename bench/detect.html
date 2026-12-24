@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>person boxes</title>
+<video id="v" muted playsinline></video>
+<pre id="out">loading</pre>
+<script type="module">
+// one person box per AIR-400 clip (union of looks at 4 moments), for bench/mask.mjs
+import { loadDetector, findPerson, union } from '../src/person.js'
+const v = document.getElementById('v'), out = document.getElementById('out')
+await loadDetector()
+const ids = await (await fetch('ids.json')).json()
+const boxes = {}
+const seek = t => new Promise(r => { v.onseeked = r; v.currentTime = t })
+for (const [i, id] of ids.entries()) {
+  v.src = '../data/air400/' + id + '.mp4'
+  await new Promise(r => v.onloadeddata = r)
+  let box = null
+  for (const t of [1, 15, 30, 45]) { await seek(t); box = union(box, findPerson(v)) }
+  boxes[id] = box
+  out.textContent = `${i + 1}/${ids.length}`
+}
+window.boxes = boxes
+out.textContent = 'done ' + Object.values(boxes).filter(Boolean).length + '/' + ids.length
+</script>
