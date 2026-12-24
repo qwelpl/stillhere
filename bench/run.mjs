@@ -19,6 +19,7 @@ const REPS = +(process.argv[3] || 4)
 const AMPS = (process.env.AMPS || '0,0.1,0.2,0.3,0.5,0.8').split(',').map(Number)
 const LIMIT = +(process.env.LIMIT || 1e9)
 const FULL = process.env.FULL !== '0', BLOCK = +(process.env.BLOCK || 12), LAG = +(process.env.LAG || 1)
+const KER = process.env.KERNEL ? JSON.parse(fs.readFileSync('src/kernel.json')).kernel : null
 const root = path.resolve('data/air400')
 const ids = fs.readdirSync(root).filter(f => f.endsWith('.mp4') && subj.includes(f.split('_')[0]))
   .map(f => f.slice(0, -4)).sort().slice(0, LIMIT)
@@ -49,11 +50,12 @@ for (const [ci, id] of ids.entries()) {
       const mf = FULL ? motionOf(vid.map(f => Float32Array.from(f)), W0, H0, FPS, { block: BLOCK, lag: LAG })
         : motionOf(vid.map(down2), W0 >> 1, H0 >> 1, FPS, { block: BLOCK, lag: LAG })
       const ours = commandTest(mf, ends)
+      const learned = KER ? commandTest(mf, ends, { kernel: KER })?.p ?? 1 : null
       const rater = raterRule(mf.ts, mf.mag, mf.gx, mf.gy, ends, REST_END)
       const tt = blockTTest(mf.ts, mf.mag, mf.gx, mf.gy, ends)
       // keep raw scores so thresholds can be matched afterwards
       const rs = [1.5, 2, 2.5, 3, 4, 5, 6].map(k => raterRule(mf.ts, mf.mag, mf.gx, mf.gy, ends, REST_END, { k }).responsive)
-      rows.push({ id, r, amp, p: ours?.p ?? 1, rater: rater?.responsive ?? false, raterK: rs, tmin: tt.pmin, tbonf: tt.pBonf })
+      rows.push({ id, r, amp, p: ours?.p ?? 1, learned, rater: rater?.responsive ?? false, raterK: rs, tmin: tt.pmin, tbonf: tt.pBonf })
     }
   }
   if (ci % 10 === 9) console.error(`${ci + 1}/${ids.length}  ${((Date.now() - t0) / 1000).toFixed(0)} s`)
@@ -71,6 +73,12 @@ for (const amp of AMPS) {
   const R = rows.filter(x => x.amp === amp), n = R.length
   const f = fn => pct(R.filter(fn).length / n)
   console.log(`${String(amp).padEnd(12)} ${f(x => x.p < 0.05)}       ${f(x => x.rater)}            ${f(x => x.tmin < 0.05)}            ${f(x => x.tbonf < 0.05)}`)
+}
+if (KER) {
+  console.log('\nlearned kernel p<.05:', AMPS.map(a => {
+    const R = rows.filter(x => x.amp === a)
+    return pct(R.filter(x => x.learned < 0.05).length / R.length)
+  }).join(' '))
 }
 console.log('\nrater rule across k (false alarms at amp 0, then hits):')
 for (const [j, k] of ks.entries()) {

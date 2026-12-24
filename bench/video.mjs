@@ -48,7 +48,7 @@ export function inject(frames, cmds, amp, rand, W = W0, H = H0) {
   const R = Math.ceil(3 * sig)
   const x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(W - 2, Math.ceil(cx + R))
   const y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(H - 2, Math.ceil(cy + R))
-  return frames.map((f, i) => {
+  const out = frames.map((f, i) => {
     const t = i / FPS
     let a = 0
     for (const o of onsets) a = Math.max(a, bump(t - o))
@@ -63,5 +63,7 @@ export function inject(frames, cmds, amp, rand, W = W0, H = H0) {
     }
     return g
   })
+  out.center = [cx, cy]
+  return out
 }
 

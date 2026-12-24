@@ -94,25 +94,62 @@ function vecPool(f, gx, gy) {
   return o
 }
 
-function evoked(X, Y, n, nb, idx, k, post, pre, out) {
+// energy of the across-command average at every lag from pre[0] to post[1],
+// combined with weights w (one per lag)
+function evoked(X, Y, n, nb, idx, k, lags, w, out) {
   const m = idx.length
   const ax = new Float64Array(nb), ay = new Float64Array(nb)
   out.fill(0)
-  const run = ([a, c], sign) => {
-    for (let j = a; j < c; j++) {
-      ax.fill(0); ay.fill(0)
-      for (const i0 of idx) {
-        let f = (i0 + k + j) % n
-        if (f < 0) f += n
-        const x = X[f], y = Y[f]
-        for (let b = 0; b < nb; b++) { ax[b] += x[b]; ay[b] += y[b] }
-      }
-      for (let b = 0; b < nb; b++) out[b] += sign * (ax[b] * ax[b] + ay[b] * ay[b]) / (m * m) / (c - a)
+  for (let q = 0; q < lags.length; q++) {
+    if (!w[q]) continue
+    ax.fill(0); ay.fill(0)
+    for (const i0 of idx) {
+      let f = (i0 + k + lags[q]) % n
+      if (f < 0) f += n
+      const x = X[f], y = Y[f]
+      for (let b = 0; b < nb; b++) { ax[b] += x[b]; ay[b] += y[b] }
     }
+    for (let b = 0; b < nb; b++) out[b] += w[q] * (ax[b] * ax[b] + ay[b] * ay[b]) / (m * m)
   }
-  run(post, 1)
-  run(pre, -1)
   return out
+}
+
+// Weights over lags. Default: mean of the post window minus mean of the pre
+// window. A learned kernel (bench/learn.mjs) gives one weight per 0.1 s from
+// -1.5 s to 3.0 s; any fixed weights keep the permutation test exact.
+export const KERNEL_T0 = -1.5, KERNEL_DT = 0.1
+function weights(lags, post, pre, fps, kernel) {
+  return lags.map(j => {
+    if (kernel) {
+      const q = Math.round((j / fps - KERNEL_T0) / KERNEL_DT)
+      return q >= 0 && q < kernel.length ? kernel[q] : 0
+    }
+    if (j >= post[0] && j < post[1]) return 1 / (post[1] - post[0])
+    if (j >= pre[0] && j < pre[1]) return -1 / (pre[1] - pre[0])
+    return 0
+  })
+}
+
+// per-lag energy at the real alignment, scaled like the test, for training
+export function curves(mf, cmds, opts = {}) {
+  const o = { ...DEFAULTS, ...opts }
+  const { ts, gx, gy } = mf
+  const n = ts.length, nb = gx * gy
+  const fps = (n - 1) / (ts[n - 1] - ts[0])
+  const X = mf.vx.map(f => vecPool(f, gx, gy)), Y = mf.vy.map(f => vecPool(f, gx, gy))
+  const nk = Math.round((3.0 - KERNEL_T0) / KERNEL_DT)
+  const lags = Array.from({ length: nk }, (_, q) => Math.round((KERNEL_T0 + q * KERNEL_DT) * fps))
+  const idx = cmds.map(t => frameOf(ts, t)).filter(i => i + lags[0] >= 0 && i + lags[nk - 1] < n)
+  if (idx.length < 3) return null
+  const scale = new Float64Array(nb)
+  for (let f = 0; f < n; f++) for (let b = 0; b < nb; b++) scale[b] += X[f][b] ** 2 + Y[f][b] ** 2
+  const E = lags.map((_, q) => {
+    const w = lags.map((_, r) => +(r === q))
+    const e = evoked(X, Y, n, nb, idx, 0, lags, w, new Float64Array(nb))
+    for (let b = 0; b < nb; b++) e[b] /= scale[b] / n + 1e-9
+    return e
+  })
+  return { E, nb, gx, gy, bs: mf.bs }
 }
 
 // cmds: times (s) when each command finished playing
@@ -141,12 +178,19 @@ export function commandTest(mf, cmds, opts = {}) {
   // only blocks on the person count (all of them without a mask); the null
   // takes its max over the same blocks, so the test stays exact
   const on = o.mask || new Uint8Array(nb).fill(1)
-  const obs = norm(evoked(X, Y, n, nb, idx, 0, post, pre, new Float64Array(nb)))
+  const lags = []
+  for (let j = Math.min(pre[0], post[0]); j < Math.max(pre[1], post[1]); j++) lags.push(j)
+  if (o.kernel) {
+    lags.length = 0
+    for (let q = 0; q < o.kernel.length; q++) lags.push(Math.round((KERNEL_T0 + q * KERNEL_DT) * fps))
+  }
+  const w = weights(lags, post, pre, fps, o.kernel)
+  const obs = norm(evoked(X, Y, n, nb, idx, 0, lags, w, new Float64Array(nb)))
   const nullMax = []
   const sum = new Float64Array(nb)
   const tmp = new Float64Array(nb)
   for (const k of shifts) {
-    norm(evoked(X, Y, n, nb, idx, k, post, pre, tmp))
+    norm(evoked(X, Y, n, nb, idx, k, lags, w, tmp))
     let m = -Infinity
     for (let b = 0; b < nb; b++) { sum[b] += tmp[b]; if (on[b] && tmp[b] > m) m = tmp[b] }
     nullMax.push(m)

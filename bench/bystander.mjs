@@ -19,7 +19,7 @@ import { decode, inject, W0, H0, FPS } from './video.mjs'
 const REPS = +(process.argv[2] || 1)
 const SUBJ = ['S06', 'S07', 'S08', 'S09', 'S10']
 const AMP = +(process.env.AMP || 0.5), BY = +(process.env.BY || 1.0)
-const SW = 160, W = W0 + SW
+const SW = 160, W = W0 + SW, PAD = +(process.env.PAD ?? 0.1)
 const PROTO = { rest: 12, n: 5, isi: [7.5, 10.5], speech: 1.2 }
 const root = path.resolve('data/air400')
 const boxes = JSON.parse(fs.readFileSync('bench/boxes.json'))
@@ -65,7 +65,7 @@ for (const [ci, id] of ids.entries()) {
       for (const bystander of [false, true]) {
         const vid = compose(p, bystander ? moved : bs)
         const mf = motionOf(vid.map(f => Float32Array.from(f)), W, H0, FPS, { block: 12, lag: 1 })
-        const mask = boxMask(box, mf.gx, mf.gy)
+        const mask = boxMask(box, mf.gx, mf.gy, PAD)
         const whole = commandTest(mf, ends)
         const person = commandTest(mf, ends, { mask })
         rows.push({ id, r, amp, bystander, whole: whole?.p ?? 1, person: person?.p ?? 1 })
@@ -78,7 +78,7 @@ for (const [ci, id] of ids.entries()) {
 fs.mkdirSync('bench/out', { recursive: true })
 fs.writeFileSync('bench/out/bystander.json', JSON.stringify(rows))
 const pct = x => (100 * x).toFixed(1) + '%'
-console.log(`clips ${ids.length}, schedules per clip ${REPS}, patient amp ${AMP} px, bystander ${BY} px\n`)
+console.log(`clips ${ids.length}, schedules per clip ${REPS}, patient amp ${AMP} px, bystander ${BY} px, box pad ${PAD}\n`)
 console.log('patient     bystander   whole frame   person only')
 for (const amp of [0, AMP]) for (const b of [false, true]) {
   const R = rows.filter(x => x.amp === amp && x.bystander === b)
