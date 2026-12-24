@@ -10,7 +10,7 @@
   .dim { color: #8d949b; }
   .src { color: #8d949b; font-size: 20px; margin-top: 40px; }
   table { border-collapse: collapse; font-size: 26px; margin-top: 12px; }
-  td, th { padding: 10px 28px 10px 0; text-align: left; }
+  td, th { padding: 10px 28px 10px 0; text-align: left; white-space: nowrap; }
   th { color: #8d949b; font-weight: 400; font-size: 20px; }
   .bar { height: 26px; background: #5fc4a8; display: inline-block; vertical-align: middle; }
   .bar.o { background: #8d949b; }
@@ -36,11 +36,20 @@
   <h1>275 real videos. Nobody responding.</h1>
   <table>
     <tr><th>Held out subjects</th><th>False alarms</th><th>Catches a 0.5 px movement</th></tr>
-    <tr><td>Stillhere</td><td><span class="bar" style="width:25px"></span> <span class="num">5.0%</span></td><td><span class="bar" style="width:333px"></span> <span class="num">66.7%</span></td></tr>
-    <tr><td>Rater rule, tuned</td><td><span class="bar c" style="width:31px"></span> <span class="num">6.3%</span></td><td><span class="bar c" style="width:85px"></span> <span class="num">17.0%</span></td></tr>
-    <tr><td>t test, best region</td><td><span class="bar o" style="width:390px"></span> <span class="num">78.0%</span></td><td class="dim">not usable</td></tr>
+    <tr><td>Stillhere</td><td><span class="bar" style="width:25px"></span> <span class="num">5.0%</span></td><td><span class="bar" style="width:267px"></span> <span class="num">66.7%</span></td></tr>
+    <tr><td>Rater rule, tuned</td><td><span class="bar c" style="width:31px"></span> <span class="num">6.3%</span></td><td><span class="bar c" style="width:68px"></span> <span class="num">17.0%</span></td></tr>
+    <tr><td>t test, best region</td><td><span class="bar o" style="width:312px"></span> <span class="num">78.0%</span></td><td class="dim">not usable</td></tr>
   </table>
   <div class="src">AIR-400 infant videos, subjects 6 to 10. Tuned on subjects 1 to 5. Movement injected after 70% of commands.</div>
+</div>
+<div class="card" id="c7">
+  <h1>Someone else in the shot reacts to the voice.</h1>
+  <table>
+    <tr><th>Bystander moves after each command</th><th>False alarms</th></tr>
+    <tr><td>Test the whole picture</td><td><span class="bar o" style="width:402px"></span> <span class="num">80.4%</span></td></tr>
+    <tr><td>Test only the person the detector found</td><td><span class="bar" style="width:34px"></span> <span class="num">6.7%</span></td></tr>
+  </table>
+  <div class="src">270 runs. The patient's own 0.5 px movement was still caught 68.5% of the time.</div>
 </div>
 <div class="card" id="c8">
   <h1>Not tested on patients yet.</h1>

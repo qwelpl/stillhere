@@ -15,6 +15,8 @@ Stillhere runs the same kind of test in a browser on any phone, and its "yes" co
 3. **Evoked response.** For every block, the displacement vectors after each command are averaged across commands at each moment 0.3 to 3 s after the command ended (minus the same for 1.5 s before it). A movement repeated on cue survives the averaging; twitching that isn't tied to the command mostly cancels.
 4. **Decision.** The whole command schedule is slid circularly to every other position in the recording and the same score is computed. Breathing, ventilators and startles are all still there in those shifted copies, just not lined up with the commands. The best block's score with the real schedule is ranked against the best block's score for every shift (a max statistic, so looking at hundreds of blocks doesn't raise the false-alarm rate). Each block is scaled by its own motion variance over the whole recording, which is the same for every shift, so the test stays exact.
 
+Two small trained models feed into this, both on the phone. A person detector (EfficientDet-Lite0 on COCO, through MediaPipe, `src/person.js`) finds the patient, and the max is taken only over blocks inside that box. And instead of a flat post-minus-pre window, each lag from -1.5 to 3 s is weighted by a kernel learned with logistic regression on the tuning subjects (`bench/learn.mjs`, `src/kernel.json`). Both are fixed before the test runs, so the permutation test stays exact whatever they do.
+
 The result screen shows where the movement was, each command's trace at that spot, and the real score against the shifted ones.
 
 A control run mutes the commands: the same procedure, where a "yes" can only be a false alarm.
@@ -48,6 +50,10 @@ Held out, subjects S06-S10: 135 clips, 4 random schedules each (540 runs per col
 - The false-alarm rate is what it says it is: 5.0% on real footage, without tuning, because it comes from the shifted schedules of the same recording.
 - The obvious per-region test says "responded" 78% of the time when nobody did. Looking at a couple of hundred regions and keeping the best one does that.
 - At the same false-alarm rate (rater rule with k tuned on the other subjects), Stillhere catches the 0.5 px movement 3.9 times as often (66.7% vs 17.0%) and the 0.3 px one 7.8 times as often (52.0% vs 6.7%).
+
+Learned kernel, held out (270 runs per column, separate run): flat window 5.2% / 53.0% / 68.1% at 0 / 0.3 / 0.5 px, learned kernel 3.0% / 56.3% / 68.5%.
+
+Bystander in shot (`bench/bystander.mjs`): each held-out clip with a 160 px strip from another subject beside it, moving 1 px after 70% of commands. Whole-frame test: 80.4% false alarms. Only blocks in the detector's box: 6.7%. The patient's own 0.5 px movement is still caught 68.5% of the time with the bystander moving (270 runs each).
 
 Tuning-subject numbers are in `bench/results.md` and look the same (Stillhere 6.1% false alarms there).
 
