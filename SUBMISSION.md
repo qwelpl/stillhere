@@ -20,6 +20,12 @@ A phone test that shows whether someone who looks unresponsive is following comm
 
 About one in four people who look completely unresponsive after a brain injury can still follow commands in their head (Bodien and colleagues, NEJM 2024). Families are often asked to make decisions about life support in the first days, based on bedside exams that miss these people. In 2025 a team at Stony Brook showed that a camera can pick up tiny facial movements to command days before clinicians notice them (SeeMe, Communications Medicine 2025). Their setup used a lab camera, and the call on what counts as a response was left to human raters, who agreed with each other at a kappa of only 0.44. We wanted the same test on any phone, with a yes or no that comes with an honest chance of being wrong.
 
+### The neuroscience
+
+Following a spoken command takes a chain of brain processes. You hear the words, understand them, hold the instruction in mind, decide to act and send a signal to the muscles. In cognitive motor dissociation the chain works almost to the end, but the patient shows no response that a bedside exam can see. Bodien and colleagues found it in 60 of 241 patients with no bedside response (25%), by asking them to imagine movements during fMRI or EEG and looking for the matching brain activity. Those tests need an MRI scanner or research EEG and expert analysis. SeeMe showed a second way in, which is that the motor signal sometimes still reaches the face as a movement too small for the eye. Stillhere looks for that last trace of the chain with a phone camera.
+
+This also shapes how it decides. A voluntary response to a command should come at a fairly steady delay after the words, and repeat on most commands, while breathing and reflex twitches do not line up with the commands at all. The whole test is built on that difference.
+
 ### What it does
 
 You prop a phone at the bedside. Stillhere waits through 20 seconds of quiet, then says a command such as "Open your mouth" or "Squeeze my hand" eight times on an irregular schedule, in the phone's voice or in a recorded family member's voice. It measures movement in every part of the picture and then answers one question. Did movement follow the command more closely than it follows random moments in the same recording?

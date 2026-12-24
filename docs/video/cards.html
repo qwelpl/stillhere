@@ -16,6 +16,12 @@
   .bar.o { background: #8d949b; }
   .bar.c { background: #e3a63b; }
   .num { font-family: ui-monospace, Menlo, monospace; }
+  .chain { display: flex; gap: 14px; align-items: center; margin: 36px 0 32px; }
+  .chain div { border: 1px solid #2c333a; background: #1a1f24; border-radius: 8px; padding: 18px 20px; font-size: 24px; text-align: center; }
+  .chain div.ok { border-color: #5fc4a8; }
+  .chain div.weak { border-style: dashed; color: #8d949b; }
+  .chain span { color: #8d949b; }
+  .tag { display: block; font-size: 15px; letter-spacing: 1px; color: #e3a63b; margin-bottom: 6px; }
 </style>
 <div class="card" id="c1">
   <div class="big">1 in 4</div>
@@ -31,6 +37,28 @@
 <div class="card" id="c3">
   <h1>Stillhere</h1>
   <div class="dim">The same test on any phone, with a false alarm rate it can state.</div>
+</div>
+<div class="card" id="c4">
+  <h1>Following a command is a chain.</h1>
+  <div class="chain">
+    <div class="ok">Hear</div><span>&rarr;</span>
+    <div class="ok">Understand</div><span>&rarr;</span>
+    <div class="ok">Hold in mind</div><span>&rarr;</span>
+    <div class="ok">Decide</div><span>&rarr;</span>
+    <div class="weak">Move</div>
+  </div>
+  <div class="dim">In cognitive motor dissociation the chain works almost to the end. fMRI and EEG found it in 60 of 241 patients with no bedside response. Any movement that is left can be too small to see.</div>
+  <div class="src">Bodien et al., NEJM 2024</div>
+</div>
+<div class="card" id="c5">
+  <h1>Two AI models. One exact test.</h1>
+  <div class="chain">
+    <div>Phone camera<br><span style="font-size:18px">motion in 12 px blocks</span></div><span>&rarr;</span>
+    <div class="ok"><span class="tag">AI</span>Find the patient<br><span style="font-size:18px">person detector</span></div><span>&rarr;</span>
+    <div class="ok"><span class="tag">AI</span>Score each moment<br><span style="font-size:18px">learned response filter</span></div><span>&rarr;</span>
+    <div><span class="tag" style="color:#8d949b">STATISTICS</span>Shift the schedule<br><span style="font-size:18px">permutation test</span></div>
+  </div>
+  <div class="dim">The models decide where and when to look. The test decides how sure to be, and keeps false alarms at 5% whatever the models do.</div>
 </div>
 <div class="card" id="c6">
   <h1>275 real videos. Nobody responding.</h1>
