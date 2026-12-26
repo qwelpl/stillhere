@@ -51,10 +51,12 @@ async function startCam() {
     return
   }
   if (stream) stream.getTracks().forEach(t => t.stop())
+  stream = null
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+    stream = await openCam()
   } catch (e) {
-    $('camhint').textContent = 'No camera: ' + e.message
+    $('camhint').textContent = camError(e)
+    $('camhint').hidden = false
     return
   }
   cam.srcObject = stream
@@ -77,6 +79,37 @@ async function startCam() {
   }, 1500)
 }
 $('camBtn').onclick = startCam
+// Some browsers (Safari on a Mac, desktop browsers with one webcam) reject
+// the preferred camera outright, so ask for less each time.
+async function openCam() {
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NoMediaDevices' })
+  const tries = [
+    { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+    { facingMode: facing },
+    true,
+  ]
+  let last
+  for (const video of tries) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video, audio: false })
+    } catch (e) {
+      last = e
+      if (e.name === 'NotAllowedError' || e.name === 'SecurityError') break
+    }
+  }
+  throw last
+}
+
+function camError(e) {
+  if (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+    return 'Camera access was blocked. Allow the camera for this site in the browser settings, then press Camera on again.'
+  if (e.name === 'NoMediaDevices')
+    return 'This browser cannot use the camera here. Open the page over https in Safari or Chrome.'
+  if (e.name === 'NotReadableError')
+    return 'The camera is in use by another app. Close it, then press Camera on again.'
+  return 'No camera found. This browser may not have camera access. Try Safari or Chrome on a phone or a laptop with a camera.'
+}
+
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam() }
 
 function grab() {
