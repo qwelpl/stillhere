@@ -61,7 +61,7 @@ function split(node) {
 }
 
 function words(node, t, a, b = 1e9, stagger = 0.06) {
-  node.style.opacity = 1 - span(t, b, b + 0.5)
+  node.style.opacity = span(t, a - 0.3, a) * (1 - span(t, b, b + 0.5))
   node.style.filter = t > b ? `blur(${span(t, b, b + 0.5) * 6}px)` : 'none'
   node._w.forEach((s, i) => {
     const k = span(t, a + i * stagger, a + i * stagger + 0.5)
@@ -173,7 +173,7 @@ const s8q = text('Something moved after that command. Did you see it?', 'left:24
 const s8note = el('<div class="small">Drawn scene, not a real person. Movement added by us.</div>', 'left:258px;top:146px', world)
 const s8yes = text('Stillhere: <b>yes</b>, p = 0.002', 'left:240px;top:790px;width:900px', 'sub yes')
 const s8zoom = text('4× bigger, half speed. At real size it moves 0.11% of the picture width.', 'left:240px;top:790px;width:1240px', 'sub')
-const s8real = text('A drawn face has sharp edges, so this is easier to spot here than on a real person. In the SeeMe study, a camera found eye opening to command 4.1 days before doctors did.', 'left:240px;top:770px;width:1120px', 'sub')
+const s8real = text('A drawn face has sharp edges, so this is easier to spot here than on a real person. In the SeeMe study, a camera found eye opening to command 4.1 days before doctors did.', 'left:130px;top:770px;width:1340px', 'sub')
 s8yes.querySelectorAll('.wd').forEach(w => w.classList.add('yes'))
 for (const n of [s8q, s8yes, s8zoom, s8real]) Object.assign(n.style, { background: 'rgba(18,22,26,0.88)', padding: '10px 18px', borderRadius: '10px' })
 // in the clip's 640x360 frame: where the movement was added, where the app found it
