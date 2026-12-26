@@ -32,7 +32,8 @@ names = []
 for line in open('script.txt'):
     if '|' not in line: continue
     n, text = line.strip().split('|', 1)
-    if not os.path.exists(f'{FRAMES}/{n}.png'): continue
+    clip = f'{FRAMES}/{n}.mp4'
+    if not os.path.exists(f'{FRAMES}/{n}.png') and not os.path.exists(clip): continue
     a = f'audio/{n}.aiff'
     if not os.path.exists(a):
         subprocess.run(['say', '-v', VOICE, '-r', RATE, '-o', a, text], check=True)
@@ -46,9 +47,9 @@ for line in open('script.txt'):
         t = e
     open(f'{SEG}/{n}.srt', 'w').write('\n'.join(srt))
     style = "FontName=Helvetica,FontSize=20,PrimaryColour=&H00E7E4DC,OutlineColour=&H00101316,BorderStyle=3,Outline=6,Shadow=0,MarginV=24"
-    subprocess.run(['nice', '-n', '15', 'ffmpeg', '-v', 'error', '-y', '-threads', '1', '-loop', '1', '-framerate', '30',
-        '-i', f'{FRAMES}/{n}.png', '-i', a, '-filter_complex',
-        f"[1:a]apad=pad_dur={PAD},aresample=48000[a];[0:v]scale=1280:720,subtitles={SEG}/{n}.srt:force_style='{style}',format=yuv420p[v]",
+    src = ['-stream_loop', '-1', '-i', clip] if os.path.exists(clip) else ['-loop', '1', '-framerate', '30', '-i', f'{FRAMES}/{n}.png']
+    subprocess.run(['nice', '-n', '15', 'ffmpeg', '-v', 'error', '-y', '-threads', '1', *src, '-i', a, '-filter_complex',
+        f"[1:a]apad=pad_dur={PAD},aresample=48000[a];[0:v]fps=30,scale=1280:720,subtitles={SEG}/{n}.srt:force_style='{style}',format=yuv420p[v]",
         '-map', '[v]', '-map', '[a]', '-t', f'{d + PAD:.3f}', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage',
         '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '1', f'{SEG}/{n}.mp4'], check=True)
     names.append(n)

@@ -10,4 +10,6 @@
 09|We tested it on two hundred seventy five real videos where nobody was responding. On subjects it never saw, it said yes five percent of the time, as promised. A simple t test said yes seventy eight percent of the time. At the same false alarm rate, Stillhere caught a half pixel movement sixty seven percent of the time, against seventeen percent for the tuned rater rule.
 10|And when someone else in the picture reacts to the voice, testing the whole frame gives a false yes eighty percent of the time. Testing only the person the detector found brings that down to under seven percent.
 11|The Can you see it screen lets you watch the same clips, guess, and then see the answer.
+11p|On the live site, the Can you see it screen uses a computer drawn face, not a real person. In clip three, a patch by the eye moves a third of a percent of the picture width after some of the commands. Stillhere said yes, with a p value of 0.002, and circled a spot right next to it. It missed the smaller movement in clip one, and said no to the clip where nothing was added.
+11q|Here is that movement, four times bigger and at half speed. At its real size, it is about one pixel.
 12|It hasn't been tested on patients yet. That's the next step, next to the standard bedside exam, with consent. Stillhere. Because some people who can't move are still there.

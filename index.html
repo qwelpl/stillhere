@@ -98,10 +98,14 @@
 
   <section id="eye" class="view" hidden>
     <div class="panel">
-      <p class="lede">Real one-minute clips of sleeping infants. In some, a small patch of the picture was made to move a little after some of the commands, like a lip or a lid would. Watch, then say whether the baby "responded". Then see what the app said.</p>
+      <p id="eyelede" class="lede">Real one-minute clips of sleeping infants. In some, a small patch of the picture was made to move a little after some of the commands, like a lip or a lid would. Watch, then say whether the baby "responded". Then see what the app said.</p>
     </div>
-    <div class="stage">
-      <video id="clip" playsinline muted></video>
+    <div class="stage wide">
+      <div id="zoom" class="zoom">
+        <video id="clip" playsinline muted></video>
+        <div id="markTrue" class="mark truth" hidden></div>
+        <div id="markApp" class="mark app" hidden></div>
+      </div>
       <div id="cue" class="cue" hidden>COMMAND</div>
     </div>
     <div class="panel">
@@ -110,6 +114,7 @@
         <button id="play" class="primary">Play clip</button>
         <button id="yes" class="ghost" disabled>Responded</button>
         <button id="no" class="ghost" disabled>Didn't respond</button>
+        <button id="mag" class="ghost" hidden>Replay it magnified</button>
       </div>
       <table id="score" class="score" hidden>
         <thead><tr><th>Clip</th><th>Moved by</th><th>You</th><th>App</th><th>p</th></tr></thead>

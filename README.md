@@ -63,9 +63,20 @@ What this doesn't show: these are infants under blankets on a fixed monitor, not
 
 ## Can you see it?
 
-The second tab plays eight of the held-out clips, some with a movement injected after some commands, and asks whether the baby responded before showing what the app said. It's a quick way to feel the difference between watching and counting.
+The second tab plays short clips with commands and asks whether anyone responded, then shows what the app said. It's a quick way to feel the difference between watching and counting.
 
-The clips, screenshots and demo video frames show the AIR-400 infants, and AIR-400 is shared for non-commercial research only, so none of that footage is in this repo or on the live site. With the dataset in `data/air400`, `node bench/clips.mjs` rebuilds `demo/` and the tab works locally.
+On the live site the clips are a computer-drawn face (`bench/scene.py`), not a real person, with breathing, camera shake, sensor noise and random twitches. `node bench/samples.mjs` adds a small movement after some commands and runs the same test the app uses. Results as built:
+
+| Clip | Added movement | p | App says |
+|---|---|---|---|
+| 1 | 0.5 px by the mouth (0.16% of width) | 0.172 | no (missed) |
+| 2 | none | 0.787 | no |
+| 3 | 1.0 px by the eye (0.31% of width) | 0.002 | yes |
+| 4 | none | 0.834 | no |
+
+After each answer the tab circles where the movement was added and where the app found it, and can replay it four times bigger at half speed.
+
+With the AIR-400 dataset in `data/air400`, `node bench/clips.mjs` builds `demo/` from real held-out infant clips instead, and the tab uses those locally. AIR-400 is shared for non-commercial research only and shows real infants, so none of that footage is in this repo or on the live site.
 
 ## Run
 

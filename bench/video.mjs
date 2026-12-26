@@ -27,14 +27,14 @@ export function bump(t) {
 }
 
 // warp a gaussian patch by amp px (at 320 wide) along dir on responding trials
-export function inject(frames, cmds, amp, rand, W = W0, H = H0) {
+export function inject(frames, cmds, amp, rand, W = W0, H = H0, at = null) {
   const sig = 9
   // put it somewhere with texture (an edge, a fold, a hairline), the way a
   // lip or lid edge would be. On flat blanket a warp changes nothing and
   // nobody, human or tracker, could see it.
   let cx = 0, cy = 0, bestE = -1
   const f0 = frames[0]
-  for (let k = 0; k < 24; k++) {
+  for (let k = 0; k < (at ? 0 : 24); k++) {
     const x = Math.round(W * (0.2 + 0.6 * rand())), y = Math.round(H * (0.2 + 0.6 * rand()))
     let e = 0
     for (let v = y - sig; v <= y + sig; v++) for (let u = x - sig; u <= x + sig; u++) {
@@ -43,6 +43,7 @@ export function inject(frames, cmds, amp, rand, W = W0, H = H0) {
     }
     if (e > bestE) { bestE = e; cx = x; cy = y }
   }
+  if (at) [cx, cy] = at
   const th = rand() * 2 * Math.PI, ux = Math.cos(th), uy = Math.sin(th)
   const onsets = cmds.filter(() => rand() < 0.7).map(c => c.end + 0.4 + rand() * 0.8)
   const R = Math.ceil(3 * sig)
@@ -64,6 +65,7 @@ export function inject(frames, cmds, amp, rand, W = W0, H = H0) {
     return g
   })
   out.center = [cx, cy]
+  out.onsets = onsets
   return out
 }
 
