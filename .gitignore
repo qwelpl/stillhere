@@ -11,3 +11,4 @@ docs/video/frames/
 docs/video/*.mp4
 docs/video/seg-*/
 docs/video/frames-public/
+docs/video/audio-kokoro/

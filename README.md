@@ -106,3 +106,9 @@ No dependencies. Everything runs on the phone; no video leaves it, and the saved
 1. Bodien YG et al. Cognitive motor dissociation in disorders of consciousness. N Engl J Med 2024;391:598-608.
 2. Cheng X et al. Computer vision detects covert voluntary facial movements in unresponsive brain injury patients. Commun Med 2025. https://doi.org/10.1038/s43856-025-01042-y
 3. Song L et al. Overcoming small data limitations in video-based infant respiration estimation (AIR-400). WACV 2026. https://arxiv.org/abs/2512.06888, dataset https://coe.northeastern.edu/Research/AClab/AIR-400/
+
+## Credits
+
+- Claude, an AI assistant from Anthropic, helped come up with the idea and wrote most of the code and text.
+- Person detection: MediaPipe Tasks Vision and EfficientDet-Lite0 (Google, Apache 2.0), in `vendor/`.
+- Demo video narration: Kokoro-82M (Apache 2.0) through sherpa-onnx, built with `docs/video/build.py`.
