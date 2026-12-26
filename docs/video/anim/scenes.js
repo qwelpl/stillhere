@@ -4,8 +4,7 @@
 // "Can you see it?" clip and the plots come from the drawn-face sample
 // (data.js, made by data.mjs).
 import data from './data.js'
-
-export const LENGTH = 145
+import { LENGTH, sceneAt, at } from './plan.js'
 
 const stage = document.getElementById('stage')
 const world = document.createElement('div'); world.id = 'world'; stage.appendChild(world)
@@ -128,7 +127,7 @@ const s1b = text('But are they still in there?', 'left:120px;top:760px', 'head')
 // ---------- scene 2: one in four (13 to 23) ----------
 const s2big = el('<div class="big">1 in 4</div>', 'left:120px;top:190px')
 const s2a = text('people who look completely unresponsive can still follow commands in their head.', 'left:120px;top:420px;width:760px')
-const s2b = text('Found with fMRI or EEG in 60 of 241 such patients. Bodien et al., NEJM 2024.', 'left:120px;top:560px;width:760px', 'small')
+const s2b = text('Found with brain scans (fMRI) or brain-wave tests (EEG) in 60 of 241 such patients. Bodien et al., NEJM 2024.', 'left:120px;top:560px;width:760px', 'small')
 const dots = canvas(980, 230, 480, 400)
 
 // ---------- scene 3: the chain (23 to 41) ----------
@@ -136,52 +135,57 @@ const s3a = text('Following a command is a chain.', 'left:120px;top:140px', 'hea
 const NODES = ['Hear', 'Understand', 'Hold in mind', 'Decide', 'Move']
 const nodes = NODES.map((n, i) => el(n, `left:${120 + i * 280}px;top:360px`, world, 'node'))
 const links = canvas(120, 340, 1400, 140)
-const s3b = text('In <b>cognitive motor dissociation</b>, it works almost to the end. Brain scans can see it. The bedside exam can\'t.', 'left:120px;top:560px;width:1300px')
-const s3c = text('But a movement too small to see may still get through.', 'left:120px;top:700px;width:1300px')
+const s3b = text('In some patients the brain does every step except the last. A brain scan can see it. A bedside exam can\'t.', 'left:120px;top:540px;width:1300px')
+const s3n = text('Doctors call this cognitive motor dissociation.', 'left:120px;top:670px;width:1300px', 'small')
+const s3c = text('But sometimes a tiny movement still gets through.', 'left:120px;top:740px;width:1300px')
 s3c.querySelectorAll('.wd').forEach(w => w.classList.add('yes'))
 
 // ---------- scene 4: title (41 to 47) ----------
 const s4a = el('<div class="big" style="font-size:170px">Stillhere</div>', 'left:0;width:1600px;text-align:center;top:300px')
-const s4b = text('A phone camera test for hidden command-following', 'left:0;width:1600px;text-align:center;top:520px')
-s4b.style.textAlign = 'center'
+const s4b = text('A phone app that checks if an unresponsive patient can still follow commands', 'left:0;width:1600px;text-align:center;top:510px')
+const s4c = text('For ICU teams and families, in the first days after a severe brain injury', 'left:0;width:1600px;text-align:center;top:580px', 'sub dim')
+s4b.style.textAlign = s4c.style.textAlign = 'center'
 
 // ---------- scene 5: the phone (47 to 60) ----------
 const s5 = canvas(80, 250, 1440, 420)
-const s5a = text('Prop a phone at the bedside. It gives a command at irregular times, and films.', 'left:120px;top:130px;width:1360px')
+const s5a = text('<b>1.</b> A phone at the bedside says “Open your mouth” at random times, and films the face.', 'left:120px;top:130px;width:1360px')
 const bubbles = [0, 1, 2].map(() => el('Open your mouth', '', world, 'bubble'))
 const s5tl = canvas(120, 700, 1360, 90)
-const s5b = text('Then it asks one question. Does movement follow the commands more often than chance?', 'left:120px;top:800px;width:1400px', 'sub dim')
+const s5b = text('<b>2.</b> Did the face move right after each command, more than at other times?', 'left:120px;top:800px;width:1400px', 'sub')
 
 // ---------- scene 6: the signal (60 to 80) ----------
-const s6a = text('Motion at one spot of the face, over one minute', 'left:120px;top:110px', 'sub')
+const s6a = text('How much one spot of the face moved, over one minute', 'left:120px;top:110px', 'sub')
 const sig = canvas(120, 180, 1360, 260)
-const s6b = text('Breathing, camera shake and twitches are there all the time.', 'left:120px;top:460px;width:1400px', 'sub dim')
+const s6b = text('Breathing and twitches make it move all the time.', 'left:120px;top:460px;width:1400px', 'sub dim')
 const stack = canvas(120, 540, 900, 300)
-const s6c = text('Line up every command. The response comes back after each one. The rest doesn\'t line up, so it averages away.', 'left:1080px;top:560px;width:420px', 'sub')
+const s6c = text('<b>3.</b> Stack the seconds after every command. A real response adds up. Random movement cancels out.', 'left:1060px;top:540px;width:460px', 'sub')
 
 // ---------- scene 7: shifted schedules (80 to 92) ----------
-const s7a = text(`Could that be chance? Slide the command schedule to ${data.shifts} other places in the same recording and score each one.`, 'left:120px;top:120px;width:1360px', 'sub')
+const s7a = text(`<b>4.</b> Could it be luck? Score ${data.shifts} fake command timings on the same video.`, 'left:120px;top:120px;width:1360px', 'sub')
 const hist = canvas(120, 300, 1360, 380)
-const s7p = el('<div class="big" style="font-size:120px">p = 0.002</div>', 'left:120px;top:690px')
-const s7b = text('Taking the best spot each time keeps false alarms at 5%.', 'left:780px;top:740px;width:700px', 'small')
+const s7p = el('<div class="big" style="font-size:100px">p = 0.002</div>', 'left:120px;top:700px')
+const s7b = text(`For the clip at the start, the real timing beat all ${data.shifts} fake ones.`, 'left:680px;top:690px;width:820px', 'sub yes')
+const s7c = text('That means: if the face moved for reasons unrelated to the commands, a score this high would come up about 2 times in 1,000.', 'left:680px;top:790px;width:820px', 'small')
 
 // ---------- scene 8: can you see it? (92 to 114) ----------
 const s8a = text('Can you see it?', 'left:120px;top:40px', 'head')
 const vid = canvas(240, 130, 1120, 630)
 const s8tag = el('COMMAND', 'right:262px;top:148px', world, 'tag')
-const s8q = text('Something moved after that command. Did you see it?', 'left:240px;top:790px;width:1240px', 'sub')
+const s8w = text('A voice asks this patient to open their mouth. Watch the face.', 'left:240px;top:790px;width:1240px', 'sub')
+const s8q = text('Did you see anything move?', 'left:240px;top:790px;width:1240px', 'sub')
 const s8note = el('<div class="small">Drawn scene, not a real person. Movement added by us.</div>', 'left:258px;top:146px', world)
-const s8yes = text('Stillhere: <b>yes</b>, p = 0.002', 'left:240px;top:790px;width:900px', 'sub yes')
-const s8zoom = text('4× bigger, half speed. At real size it moves 0.11% of the picture width.', 'left:240px;top:790px;width:1240px', 'sub')
-const s8real = text('A drawn face has sharp edges, so this is easier to spot here than on a real person. In the SeeMe study, a camera found eye opening to command 4.1 days before doctors did.', 'left:130px;top:770px;width:1340px', 'sub')
+const s8yes = text('Stillhere: <b>yes</b>, it moved.', 'left:240px;top:790px;width:900px', 'sub yes')
+const s8leg = text('<span class="cmd">Dashed orange</span>: where we added the movement. <span class="yes">Teal</span>: where Stillhere found it.', 'left:240px;top:858px;width:1240px', 'small')
+const s8zoom = text('Again, 4 times bigger and half speed. Watch the eyelid. At real size it moves 0.11% of the picture width.', 'left:240px;top:790px;width:1240px', 'sub')
+const s8real = text('A drawn face has sharp edges, so this is easier to spot here than on a real person. In the SeeMe study, a camera found eye opening to command 4.1 days before doctors did.', 'left:100px;top:700px;width:1400px', 'sub')
 s8yes.querySelectorAll('.wd').forEach(w => w.classList.add('yes'))
-for (const n of [s8q, s8yes, s8zoom, s8real]) Object.assign(n.style, { background: 'rgba(18,22,26,0.88)', padding: '10px 18px', borderRadius: '10px' })
+for (const n of [s8w, s8q, s8yes, s8zoom, s8real]) Object.assign(n.style, { background: 'rgba(18,22,26,0.88)', padding: '10px 18px', borderRadius: '10px' })
 // in the clip's 640x360 frame: where the movement was added, where the app found it
 const ADDED = [444, 150], FOUND = [422, 133]
 
 // ---------- scene 9: results (114 to 130) ----------
 const s9a = text('Tested on 275 real one-minute videos where nobody responds', 'left:120px;top:110px;width:1360px', 'head')
-const s9src = el('<div class="small">AIR-400 infant videos. Tuned on 5 subjects, tested on 5 it never saw. 540 runs.</div>', 'left:120px;top:250px', world)
+const s9src = el('<div class="small">Real videos of babies (AIR-400) with made-up command timings. Tuned on 5 babies, tested on 5 others. 540 runs.</div>', 'left:120px;top:250px', world)
 const bars = canvas(120, 320, 1360, 520)
 
 // ---------- scene 10: end (130 to 140) ----------
@@ -362,7 +366,7 @@ function drawHist(t) {
   counts.forEach((c, i) => { const bh = (c / cmax) * (h - 60); g.fillRect(i * bw + 2, h - 30 - bh, bw - 4, bh) })
   g.strokeStyle = C.line; g.lineWidth = 2; g.beginPath(); g.moveTo(0, h - 29); g.lineTo(w, h - 29); g.stroke()
   g.fillStyle = C.dim; g.font = '18px ui-monospace, Menlo'
-  g.fillText('score of each shifted schedule', 0, h - 4)
+  g.fillText('how many fake timings got each score', 0, h - 4)
   const crit = (data.crit / top) * w
   if (t > 86) {
     g.globalAlpha = span(t, 86, 86.6)
@@ -376,7 +380,7 @@ function drawHist(t) {
     g.strokeStyle = C.yes; g.lineWidth = 6
     g.beginPath(); g.moveTo(xr, h - 30); g.lineTo(xr, h - 30 - kr * (h - 50)); g.stroke()
     g.fillStyle = C.yes; g.font = '600 22px -apple-system, sans-serif'
-    g.fillText('the real schedule', Math.min(xr - 190, w - 200), 24)
+    g.fillText('the real timing', Math.min(xr - 170, w - 180), 24)
   }
 }
 
@@ -424,30 +428,29 @@ function drawBars(t) {
     const k = span(t, t0, t0 + 0.6) * (1 - span(t, t1, t1 + 0.5))
     if (k <= 0) return
     g.globalAlpha = k
-    g.fillStyle = C.ink; g.font = '600 32px -apple-system, sans-serif'; g.fillText(title, 0, y0)
+    g.fillStyle = C.ink; g.font = '600 40px -apple-system, sans-serif'; g.fillText(title, 0, y0)
     rows.forEach(([name, v, col], i) => {
       const y = y0 + 40 + i * 92
       const grow = span(t, t0 + 0.5 + i * 0.35, t0 + 1.6 + i * 0.35)
-      g.fillStyle = C.ink; g.font = '26px -apple-system, sans-serif'; g.fillText(name, 0, y + 42)
-      g.fillStyle = col; g.fillRect(420, y + 10, (v / 100) * 820 * grow, 46)
+      g.fillStyle = C.ink; g.font = '30px -apple-system, sans-serif'; g.fillText(name, 0, y + 42)
+      g.fillStyle = col; g.fillRect(480, y + 10, (v / 100) * 760 * grow, 46)
       g.font = '600 40px -apple-system, sans-serif'
-      g.fillText((v * grow).toFixed(1) + '%', 432 + (v / 100) * 820 * grow, y + 48)
+      g.fillText((v * grow).toFixed(1) + '%', 492 + (v / 100) * 760 * grow, y + 48)
     })
-    g.fillStyle = C.dim; g.font = '22px -apple-system, sans-serif'; g.fillText(note, 0, y0 + 40 + rows.length * 92 + 20)
+    g.fillStyle = C.dim; g.font = '24px -apple-system, sans-serif'; g.fillText(note, 0, y0 + 40 + rows.length * 92 + 24)
     g.globalAlpha = 1
   }
-  group(114.6, 119.6, 'Said "yes" when nobody responded', [
-    ['Stillhere', 5.0, C.yes], ['Rater rule, automated', 11.9, C.cmd], ['t test, best spot', 78.0, C.bad]], 'Stillhere promises 5%, and keeps it.', 40)
-  group(120.2, 124.8, 'Caught a half-pixel movement', [
-    ['Stillhere', 66.7, C.yes], ['Rater rule, tuned', 17.0, C.cmd]], 'At similar false alarm rates (5.0% and 6.3%). Half a pixel is 0.16% of the picture.', 40)
-  group(125.4, 129.6, 'Someone else moves after each command', [
-    ['Testing the whole picture', 80.4, C.bad], ['Testing only the patient', 6.7, C.yes]], 'False "yes" rate. A person detector finds the patient. 270 runs each.', 40)
+  group(114.6, 119.6, 'False alarms: said "yes" when nobody responded', [
+    ['Stillhere', 5.0, C.yes], ['Scoring like human raters', 11.9, C.cmd], ['Simple test, busiest spot', 78.0, C.bad]], 'Lower is better. Stillhere aims for 5% and stays there. Exact methods: automated rater rule, t test at the best spot.', 40)
+  group(120.2, 124.8, 'Tiny movements caught', [
+    ['Stillhere', 66.7, C.yes], ['Scoring like human raters', 17.0, C.cmd]], 'Higher is better. A half-pixel movement, 0.16% of the picture. Rater rule tuned so false alarms match (6.3% vs 5.0%).', 40)
+  group(125.4, 129.6, 'False alarms when someone else moves after each command', [
+    ['Watching the whole picture', 80.4, C.bad], ['Watching only the patient', 6.7, C.yes]], 'Lower is better. A person detector picks out the patient. 270 runs each.', 40)
 }
 
 window.LENGTH = LENGTH
 window.render = async T => {
-  // the clip holds for 5 s at 113 while the last line of scene 8 shows
-  const t = T < 113 ? T : T < 118 ? 113 : T - 5
+  const t = sceneAt(T)
   // scene 1
   const { g, w, h } = s1
   g.clearRect(0, 0, w, h)
@@ -471,10 +474,12 @@ window.render = async T => {
   if (t > 23 && t < 41) drawChain(t)
   else nodes.forEach(n => (n.style.opacity = 0))
   words(s3b, t, 33.2, 40.3, 0.05)
+  words(s3n, t, 35.6, 40.3, 0.04)
   words(s3c, t, 37.2, 40.3, 0.06)
   // scene 4
   show(s4a, t, 41.3, 46.4, 30)
-  words(s4b, t, 42.3, 46.4)
+  words(s4b, t, 42.3, 46.4, 0.04)
+  words(s4c, t, 43.6, 46.4, 0.04)
   // scene 5
   s5.c.style.opacity = s5tl.c.style.opacity = span(t, 47, 47.6) * (1 - span(t, 59.4, 59.9))
   if (t > 46.8 && t < 60.2) drawPhoneScene(t)
@@ -489,20 +494,23 @@ window.render = async T => {
   words(s6c, t, 70.2, 79.4, 0.05)
   // scene 7
   words(s7a, t, 80.3, 91.4, 0.04)
-  hist.c.style.opacity = 1 - span(t, 91.4, 91.9)
+  hist.c.style.opacity = t > 80 && t < 91.95 ? 1 - span(t, 91.4, 91.9) : 0
   if (t > 80 && t < 92.2) drawHist(t)
   show(s7p, t, 88.2, 91.4, 30)
-  words(s7b, t, 89.2, 91.4, 0.04)
+  words(s7b, t, 88.8, 91.4, 0.03)
+  words(s7c, T, at(90.8) + 0.2, at(90.8) + 4.4, 0.03)
   // scene 8
   words(s8a, t, 92, 113.6)
-  vid.c.style.opacity = t > 91.8 && t < 114.2 ? 1 - span(t, 113.6, 114.1) : 0
-  if (t > 91.8 && t < 114.2) await drawVideo(t)
+  vid.c.style.opacity = t > 91.95 && t < 114.2 ? 1 - span(t, 113.6, 114.1) : 0
+  if (t > 91.95 && t < 114.2) await drawVideo(t)
   else s8tag.style.opacity = 0
   show(s8note, t, 93, 113.6, 8)
+  words(s8w, T, at(92.9) + 0.1, at(98.8), 0.04)
   words(s8q, t, 99.6, 101.8, 0.05)
   words(s8yes, t, 102.2, 104.4, 0.07)
+  words(s8leg, T, at(102.6), at(104.2) + 2.9, 0.03)
   words(s8zoom, t, 105.2, 112.4, 0.05)
-  words(s8real, T, 112.7, 117.4, 0.04)
+  words(s8real, T, at(113) - 0.3, at(113) + 5.1, 0.04)
   // the zoom: scale the clip canvas around the added movement
   const z = zoomScale(t)
   const sc = 1120 / 640

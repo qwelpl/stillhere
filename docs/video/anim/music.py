@@ -2,7 +2,7 @@
 # licence question. One through-composed piece: a slow chord walk that never
 # repeats a cycle, pads that crossfade from chord to chord, a melody that
 # wanders over the scale and arpeggios that build in the middle and thin out
-# at the end. python3 music.py out.wav [seconds]
+# at the end. python3 music.py out.wav [seconds] [hit,times]
 import sys, wave
 import numpy as np
 
@@ -20,7 +20,7 @@ WALK = [
 ]
 STEP = LEN / len(WALK)
 SCALE = [62, 64, 65, 67, 69, 70, 72, 74, 76, 77]   # D minor, upper octave
-HITS = [13.4, 41.3, 88.2, 102.2, 119.6, 135.3]
+HITS = [float(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [13.4, 41.3, 88.2, 102.2, 119.6, 135.3]
 
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 n = int(LEN * SR)
@@ -29,7 +29,7 @@ out = np.zeros(n)
 
 def energy(s):
     # how busy the music is over the piece: quiet open, builds to the results, settles
-    pts = [(0, 0.15), (12, 0.3), (40, 0.45), (60, 0.65), (92, 0.8), (118, 1.0), (132, 0.6), (LEN, 0.25)]
+    pts = [(0, 0.3), (18, 0.45), (40, 0.35), (75, 0.55), (110, 0.75), (150, 1.0), (165, 0.6), (LEN, 0.25)]
     return np.interp(s, [p[0] for p in pts], [p[1] for p in pts])
 
 def add(start, dur, f, amp, attack=0.02, release=0.5, kind='sine'):

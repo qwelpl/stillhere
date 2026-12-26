@@ -82,4 +82,4 @@ JavaScript, HTML canvas, Web Speech API, MediaPipe Tasks Vision, EfficientDet Li
 
 ## Demo video
 
-docs/video/stillhere-animated-v2.mp4 (animated, no narration, no real people or dataset footage, music made in code), built by docs/video/anim/.
+docs/video/stillhere-animated-v3.mp4 (animated, no narration, no real people or dataset footage, music made in code), built by docs/video/anim/.
