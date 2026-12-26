@@ -107,7 +107,7 @@ function camError(e) {
     return 'This browser cannot use the camera here. Open the page over https in Safari or Chrome.'
   if (e.name === 'NotReadableError')
     return 'The camera is in use by another app. Close it, then press Camera on again.'
-  return 'No camera found. This browser may not have camera access. Try Safari or Chrome on a phone or a laptop with a camera.'
+  return 'No camera found. A laptop with its lid closed has no camera, and some browsers (Lilo, embedded views) never offer one. Try Safari or Chrome on a phone, or open the laptop lid.'
 }
 
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam() }
