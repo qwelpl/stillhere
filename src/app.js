@@ -55,7 +55,7 @@ async function startCam() {
   try {
     stream = await openCam()
   } catch (e) {
-    $('camhint').textContent = camError(e)
+    $('camhint').textContent = camError(e) + ` (${e.name || 'error'})`
     $('camhint').hidden = false
     return
   }
