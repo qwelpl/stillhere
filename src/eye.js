@@ -7,7 +7,8 @@ export async function initEye() {
   try {
     clips = await (await fetch('demo/clips.json')).json()
   } catch {
-    $('eyestat').textContent = 'Demo clips not found (run node bench/clips.mjs).'
+    $('eyestat').textContent = 'This tab plays real baby monitor clips from the AIR-400 research dataset, which is shared for non-commercial research only, so the clips are not posted online. With the dataset in data/air400, node bench/clips.mjs rebuilds them. The Test tab works without them.'
+    $('play').disabled = true
     return
   }
   status()

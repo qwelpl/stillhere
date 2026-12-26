@@ -6,7 +6,7 @@ About one in four people who appear completely unresponsive after a brain injury
 
 Stillhere runs the same kind of test in a browser on any phone, and its "yes" comes with a stated false-alarm rate.
 
-![result screen](docs/result.png)
+Try it: LIVE_LINK (open on a phone, prop it up facing someone, press Start).
 
 ## How it works
 
@@ -65,7 +65,7 @@ What this doesn't show: these are infants under blankets on a fixed monitor, not
 
 The second tab plays eight of the held-out clips, some with a movement injected after some commands, and asks whether the baby responded before showing what the app said. It's a quick way to feel the difference between watching and counting.
 
-![can you see it](docs/eye-test.jpg)
+The clips, screenshots and demo video frames show the AIR-400 infants, and AIR-400 is shared for non-commercial research only, so none of that footage is in this repo or on the live site. With the dataset in `data/air400`, `node bench/clips.mjs` rebuilds `demo/` and the tab works locally.
 
 ## Run
 
@@ -73,7 +73,7 @@ The second tab plays eight of the held-out clips, some with a movement injected 
 node serve.mjs
 ```
 
-Open `http://localhost:8743` on the laptop. A phone needs HTTPS for the camera (any tunnel, or serve with a certificate). `?replay=clip8` runs the whole live pipeline on a demo clip instead of the camera, with that clip's command times.
+Open `http://localhost:8743` on the laptop. A phone needs HTTPS for the camera (any tunnel, or serve with a certificate). `?replay=clip8` runs the whole live pipeline on a demo clip instead of the camera, with that clip's command times (needs the rebuilt `demo/`).
 
 ```
 npm test                    # false-alarm calibration on noise, motion field checks

@@ -4,3 +4,8 @@ node_modules/
 bench/out/
 docs/video/audio/
 docs/video/seg/
+demo/
+docs/result.png
+docs/eye-test.jpg
+docs/video/frames/
+docs/video/*.mp4
