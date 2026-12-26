@@ -3,8 +3,13 @@
 import os, re, subprocess
 
 VOICE, RATE, PAD = 'Samantha', '175', 0.7
+# FRAMES=frames-public OUT=stillhere-demo-public.mp4 builds the cut without
+# dataset footage; lines with no frame in FRAMES are skipped.
+FRAMES = os.environ.get('FRAMES', 'frames')
+OUT = os.environ.get('OUT', 'stillhere-demo.mp4')
+SEG = 'seg' if FRAMES == 'frames' else 'seg-' + FRAMES
 os.makedirs('audio', exist_ok=True)
-os.makedirs('seg', exist_ok=True)
+os.makedirs(SEG, exist_ok=True)
 
 def dur(f):
     return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]))
@@ -27,6 +32,7 @@ names = []
 for line in open('script.txt'):
     if '|' not in line: continue
     n, text = line.strip().split('|', 1)
+    if not os.path.exists(f'{FRAMES}/{n}.png'): continue
     a = f'audio/{n}.aiff'
     if not os.path.exists(a):
         subprocess.run(['say', '-v', VOICE, '-r', RATE, '-o', a, text], check=True)
@@ -38,15 +44,15 @@ for line in open('script.txt'):
         e = t + d * len(p) / total
         srt.append(f'{i + 1}\n{stamp(t)} --> {stamp(e)}\n{p}\n')
         t = e
-    open(f'seg/{n}.srt', 'w').write('\n'.join(srt))
+    open(f'{SEG}/{n}.srt', 'w').write('\n'.join(srt))
     style = "FontName=Helvetica,FontSize=20,PrimaryColour=&H00E7E4DC,OutlineColour=&H00101316,BorderStyle=3,Outline=6,Shadow=0,MarginV=24"
     subprocess.run(['nice', '-n', '15', 'ffmpeg', '-v', 'error', '-y', '-threads', '1', '-loop', '1', '-framerate', '30',
-        '-i', f'frames/{n}.png', '-i', a, '-filter_complex',
-        f"[1:a]apad=pad_dur={PAD},aresample=48000[a];[0:v]scale=1280:720,subtitles=seg/{n}.srt:force_style='{style}',format=yuv420p[v]",
+        '-i', f'{FRAMES}/{n}.png', '-i', a, '-filter_complex',
+        f"[1:a]apad=pad_dur={PAD},aresample=48000[a];[0:v]scale=1280:720,subtitles={SEG}/{n}.srt:force_style='{style}',format=yuv420p[v]",
         '-map', '[v]', '-map', '[a]', '-t', f'{d + PAD:.3f}', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage',
-        '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '1', f'seg/{n}.mp4'], check=True)
+        '-c:a', 'aac', '-b:a', '128k', '-ar', '48000', '-ac', '1', f'{SEG}/{n}.mp4'], check=True)
     names.append(n)
 
-open('seg/list.txt', 'w').write(''.join(f"file '{n}.mp4'\n" for n in names))
-subprocess.run(['nice', 'ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'seg/list.txt', '-c', 'copy', 'stillhere-demo.mp4'], check=True)
-print(f"{dur('stillhere-demo.mp4'):.1f} s")
+open(f'{SEG}/list.txt', 'w').write(''.join(f"file '{n}.mp4'\n" for n in names))
+subprocess.run(['nice', 'ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{SEG}/list.txt', '-c', 'copy', OUT], check=True)
+print(f"{dur(OUT):.1f} s")

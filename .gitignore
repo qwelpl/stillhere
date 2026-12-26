@@ -9,3 +9,5 @@ docs/result.png
 docs/eye-test.jpg
 docs/video/frames/
 docs/video/*.mp4
+docs/video/seg-*/
+docs/video/frames-public/
