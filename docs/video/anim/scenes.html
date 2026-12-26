@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stillhere video</title>
+<style>
+  :root { --bg: #12161a; --panel: #1a1f24; --line: #2c333a; --ink: #e7e4dc; --dim: #8d949b; --cmd: #e3a63b; --yes: #5fc4a8; --bad: #e2765a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: var(--bg); }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+  #stage, #world, #hud { position: absolute; inset: 0; width: 1600px; height: 900px; overflow: hidden; }
+  #world { transform-origin: 0 0; }
+  .abs { position: absolute; }
+  .head { font: 600 60px/1.1 -apple-system, "Helvetica Neue", sans-serif; letter-spacing: -0.01em; }
+  .sub { font-size: 30px; line-height: 1.4; color: var(--ink); }
+  .dim { color: var(--dim); }
+  .small { font-size: 20px; line-height: 1.45; color: var(--dim); }
+  .big { font: 700 190px/0.95 -apple-system, "Helvetica Neue", sans-serif; letter-spacing: -0.03em; }
+  .label { font: 600 18px ui-monospace, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  .mono { font-family: ui-monospace, Menlo, monospace; }
+  .yes { color: var(--yes); } .cmd { color: var(--cmd); } .bad { color: var(--bad); }
+  .wd { display: inline-block; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .node { position: absolute; width: 210px; height: 92px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel);
+    display: grid; place-items: center; font: 600 26px -apple-system, sans-serif; }
+  .tag { position: absolute; background: var(--cmd); color: #1b1305; font: 700 20px ui-monospace, Menlo, monospace; padding: 6px 12px; border-radius: 4px; }
+  .bubble { position: absolute; background: var(--ink); color: #12161a; font: 600 26px -apple-system, sans-serif; padding: 12px 20px; border-radius: 18px; white-space: nowrap; }
+</style>
+<div id="stage"></div>
+<video id="clip" src="../../../samples/sample3.mp4" muted playsinline preload="auto" style="display:none"></video>
+<script type="module" src="scenes.js"></script>

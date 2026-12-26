@@ -111,4 +111,4 @@ No dependencies. Everything runs on the phone; no video leaves it, and the saved
 
 - Claude, an AI assistant from Anthropic, helped come up with the idea and wrote most of the code and text.
 - Person detection: MediaPipe Tasks Vision and EfficientDet-Lite0 (Google, Apache 2.0), in `vendor/`.
-- Demo video narration: Kokoro-82M (Apache 2.0) through sherpa-onnx, built with `docs/video/build.py`.
+- Demo video: animated scenes in `docs/video/anim/` (rendered in headless Chrome, music synthesised in `music.py`).

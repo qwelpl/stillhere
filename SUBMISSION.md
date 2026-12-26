@@ -78,9 +78,8 @@ JavaScript, HTML canvas, Web Speech API, MediaPipe Tasks Vision, EfficientDet Li
 - AIR-400 infant respiration dataset, used only for testing and for fitting the response weights.
 - MediaPipe Tasks Vision (Google, Apache 2.0) and the EfficientDet Lite0 COCO model, for person detection.
 - Bodien and colleagues, NEJM 2024, and Cheng and colleagues (SeeMe), Communications Medicine 2025, for the clinical background.
-- The demo video narration is a computer voice, Kokoro 82M (open source, Apache 2.0), run on a laptop through sherpa-onnx.
 - Claude, an AI assistant from Anthropic, helped come up with the idea and wrote most of the code and this text. Every number here comes from running the code in this repository.
 
 ## Demo video
 
-docs/video/stillhere-demo-voice.mp4 (no dataset footage, Kokoro voice, for posting online), narration in docs/video/script-natural.txt (read-aloud copy in docs/video/read-aloud.md).
+docs/video/stillhere-animated.mp4 (animated, no narration, no real people or dataset footage, music made in code), built by docs/video/anim/.
