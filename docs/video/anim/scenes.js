@@ -5,7 +5,7 @@
 // (data.js, made by data.mjs).
 import data from './data.js'
 
-export const LENGTH = 140
+export const LENGTH = 145
 
 const stage = document.getElementById('stage')
 const world = document.createElement('div'); world.id = 'world'; stage.appendChild(world)
@@ -172,8 +172,10 @@ const s8tag = el('COMMAND', 'right:262px;top:148px', world, 'tag')
 const s8q = text('Something moved after that command. Did you see it?', 'left:240px;top:790px;width:1240px', 'sub')
 const s8note = el('<div class="small">Drawn scene, not a real person. Movement added by us.</div>', 'left:258px;top:146px', world)
 const s8yes = text('Stillhere: <b>yes</b>, p = 0.002', 'left:240px;top:790px;width:900px', 'sub yes')
-const s8zoom = text('4× bigger, half speed. At real size it\'s about one pixel.', 'left:240px;top:790px;width:1240px', 'sub')
+const s8zoom = text('4× bigger, half speed. At real size it moves 0.11% of the picture width.', 'left:240px;top:790px;width:1240px', 'sub')
+const s8real = text('A drawn face has sharp edges, so this is easier to spot here than on a real person. In the SeeMe study, a camera found eye opening to command 4.1 days before doctors did.', 'left:240px;top:770px;width:1120px', 'sub')
 s8yes.querySelectorAll('.wd').forEach(w => w.classList.add('yes'))
+for (const n of [s8q, s8yes, s8zoom, s8real]) Object.assign(n.style, { background: 'rgba(18,22,26,0.88)', padding: '10px 18px', borderRadius: '10px' })
 // in the clip's 640x360 frame: where the movement was added, where the app found it
 const ADDED = [444, 150], FOUND = [422, 133]
 
@@ -414,6 +416,7 @@ async function drawVideo(t) {
 
 const zoomScale = t => 1 + 3 * span(t, 104, 105.2) * (1 - span(t, 113.2, 114))
 
+
 function drawBars(t) {
   const { g, w, h } = bars
   g.clearRect(0, 0, w, h)
@@ -442,7 +445,9 @@ function drawBars(t) {
 }
 
 window.LENGTH = LENGTH
-window.render = async t => {
+window.render = async T => {
+  // the clip holds for 5 s at 113 while the last line of scene 8 shows
+  const t = T < 113 ? T : T < 118 ? 113 : T - 5
   // scene 1
   const { g, w, h } = s1
   g.clearRect(0, 0, w, h)
@@ -496,7 +501,8 @@ window.render = async t => {
   show(s8note, t, 93, 113.6, 8)
   words(s8q, t, 99.6, 101.8, 0.05)
   words(s8yes, t, 102.2, 104.4, 0.07)
-  words(s8zoom, t, 105.2, 113.4, 0.05)
+  words(s8zoom, t, 105.2, 112.4, 0.05)
+  words(s8real, T, 112.7, 117.4, 0.04)
   // the zoom: scale the clip canvas around the added movement
   const z = zoomScale(t)
   const sc = 1120 / 640

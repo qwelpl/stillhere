@@ -10,14 +10,14 @@ import { rng, hash, schedule } from '../src/protocol.js'
 import { decode, inject, W0, H0, FPS } from './video.mjs'
 
 // [scene seed, movement in px at 320 wide, where (mouth corner, eyelid)]
-const PICK = [[1, 0.5, [235, 103]], [2, 0], [3, 1.0, [222, 75]], [4, 0]]
+const PICK = [[1, 0.5, [235, 103]], [2, 0], [3, 0.35, [222, 75]], [4, 0]]
 const PROTO = { rest: 12, n: 5, isi: [7.5, 10.5], speech: 1.2 }
 const kernel = JSON.parse(fs.readFileSync('src/kernel.json')).kernel
 
 function encode(frames, file) {
   return new Promise((res, rej) => {
     const ff = spawn('nice', ['ffmpeg', '-v', 'error', '-y', '-threads', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', `${W0}x${H0}`, '-r', String(FPS), '-i', '-',
-      '-vf', 'scale=640:360:flags=bicubic', '-c:v', 'libx264', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file])
+      '-vf', 'scale=640:360:flags=bicubic', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file])
     ff.on('close', c => c ? rej(new Error('ffmpeg ' + c)) : res())
     for (const f of frames) ff.stdin.write(Buffer.from(f.buffer, f.byteOffset, f.byteLength))
     ff.stdin.end()

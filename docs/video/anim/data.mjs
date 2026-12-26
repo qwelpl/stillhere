@@ -1,4 +1,4 @@
-// Reruns the third "Can you see it?" sample (drawn scene, 1 px added by the
+// Reruns the third "Can you see it?" sample (drawn scene, 0.35 px added by the
 // eye) and saves what the animated video plots: the motion at the spot the
 // test picked, each command's trace and the shifted-schedule scores.
 // node docs/video/anim/data.mjs
@@ -15,7 +15,7 @@ const seed = 3, base = '/tmp/stillhere-anim-scene3.mp4'
 execFileSync('python3', ['bench/scene.py', String(seed), base])
 const raw = await decode(base)
 const cmds = schedule(rng(hash('scene' + seed)), PROTO)
-const vid = inject(raw, cmds, 1.0, rng(hash('scene' + seed + ':inj')), W0, H0, [222, 75])
+const vid = inject(raw, cmds, 0.35, rng(hash('scene' + seed + ':inj')), W0, H0, [222, 75])
 const mf = motionOf(vid.map(f => Float32Array.from(f)), W0, H0, FPS, { block: 12, lag: 1 })
 const res = commandTest(mf, cmds.map(c => c.end), { kernel })
 const r = x => +x.toFixed(3)

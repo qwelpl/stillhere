@@ -71,7 +71,7 @@ On the live site the clips are a computer-drawn face (`bench/scene.py`), not a r
 |---|---|---|---|
 | 1 | 0.5 px by the mouth (0.16% of width) | 0.172 | no (missed) |
 | 2 | none | 0.787 | no |
-| 3 | 1.0 px by the eye (0.31% of width) | 0.002 | yes |
+| 3 | 0.35 px at the eyelid (0.11% of width) | 0.002 | yes (15 of 16 random schedules) |
 | 4 | none | 0.834 | no |
 
 After each answer the tab circles where the movement was added and where the app found it, and can replay it four times bigger at half speed.
