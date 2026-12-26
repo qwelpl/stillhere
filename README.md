@@ -6,7 +6,7 @@ About one in four people who appear completely unresponsive after a brain injury
 
 Stillhere runs the same kind of test in a browser on any phone, and its "yes" comes with a stated false-alarm rate.
 
-Try it: LIVE_LINK (open on a phone, prop it up facing someone, press Start).
+Try it: https://stillhere-eta.vercel.app (open on a phone, prop it up facing someone, press Start).
 
 ## How it works
 
