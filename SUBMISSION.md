@@ -30,7 +30,7 @@ This also shapes how it decides. A voluntary response to a command should come a
 
 You prop a phone at the bedside. Stillhere waits through 20 seconds of quiet, then says a command such as "Open your mouth" or "Squeeze my hand" eight times on an irregular schedule, in the phone's voice or in a recorded family member's voice. It measures movement in every part of the picture and then answers one question. Did movement follow the command more closely than it follows random moments in the same recording?
 
-The answer comes with a p value that is corrected for looking everywhere at once, a heat map of where the movement happened, and a trace for each command. A control mode mutes the commands so you can see a "no" on the same person. A second screen, "Can you see it?", lets you watch real clips and guess before the app answers.
+The answer comes with a p value that is corrected for looking everywhere at once, a heat map of where the movement happened, and a trace for each command. A control mode mutes the commands so you can see a "no" on the same person. A second screen, "Can you see it?", lets you watch test clips and guess before the app answers. It only works on a computer that has the research dataset, because the clips show real infants and are not posted online.
 
 ### How we built it
 
@@ -82,4 +82,4 @@ JavaScript, HTML canvas, Web Speech API, MediaPipe Tasks Vision, EfficientDet Li
 
 ## Demo video
 
-docs/video/stillhere-demo.mp4, narration in docs/video/script.txt.
+docs/video/stillhere-demo-public.mp4 (the cut with no dataset footage, for posting online), narration in docs/video/script.txt.
