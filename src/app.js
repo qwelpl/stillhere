@@ -35,7 +35,7 @@ const cam = $('cam'), overlay = $('overlay')
 const work = document.createElement('canvas')
 const wctx = work.getContext('2d', { willReadFrequently: true })
 
-// ?replay=clip5 runs the whole live pipeline on a demo clip instead of the
+// ?replay=sample3 runs the whole live pipeline on a drawn sample clip instead of the
 // camera, with that clip's command times. For checking the browser path
 // against the bench.
 const replay = new URLSearchParams(location.search).get('replay')
@@ -50,10 +50,11 @@ async function startCam() {
       $('cmd').value = m.cmd
       cam.src = 'data/' + replay + '.webm'
     } else {
-      const list = await (await fetch('demo/clips.json')).json()
+      // one of the drawn-face samples in samples/
+      const list = (await (await fetch('samples/clips.json')).json()).clips
       const c = list.find(x => x.file === replay + '.mp4')
       replayCmds = c.cmds.map(([start, end]) => ({ start, end }))
-      cam.src = 'demo/' + c.file
+      cam.src = 'samples/' + c.file
     }
     cam.loop = false
     await new Promise(r => cam.onloadeddata = r)
