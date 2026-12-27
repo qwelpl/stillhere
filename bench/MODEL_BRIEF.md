@@ -27,7 +27,7 @@ Face mode is in `src/app.js` (start of a run, `grab`, `finish`), `src/face.js`, 
 
 ## 5. Baseline to beat
 
-- Real adult recordings: numbers kept local for now.
+- Real adult recordings: not in this repo.
 - Held-out test: runs 5 to 12 of the author's recordings, scored only after the method is frozen on runs 1 to 4. The model has to raise the hit rate on respond runs at the same 5% false-alarm rate on still runs (and on still runs with random schedules). Infant benchmark numbers for face mode are in `bench/out/facemode.json` once that run finishes.
 - The recordings stay on the author's computer and are not shared.
 
