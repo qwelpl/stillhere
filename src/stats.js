@@ -109,7 +109,7 @@ function clipVectors(X, Y, nb, k) {
 
 // energy of the across-command average at every lag from pre[0] to post[1],
 // combined with weights w (one per lag)
-function evoked(X, Y, n, nb, idx, k, lags, w, out) {
+function evoked(X, Y, n, nb, idx, k, lags, w, out, more = []) {
   const m = idx.length
   const ax = new Float64Array(nb), ay = new Float64Array(nb)
   out.fill(0)
@@ -123,6 +123,16 @@ function evoked(X, Y, n, nb, idx, k, lags, w, out) {
       for (let b = 0; b < nb; b++) { ax[b] += x[b]; ay[b] += y[b] }
     }
     for (let b = 0; b < nb; b++) out[b] += w[q] * (ax[b] * ax[b] + ay[b] * ay[b]) / (m * m)
+    for (const Z of more) {
+      ax.fill(0)
+      for (const i0 of idx) {
+        let f = (i0 + k + lags[q]) % n
+        if (f < 0) f += n
+        const z = Z[f]
+        for (let b = 0; b < nb; b++) ax[b] += z[b]
+      }
+      for (let b = 0; b < nb; b++) out[b] += w[q] * ax[b] * ax[b] / (m * m)
+    }
   }
   return out
 }
@@ -175,6 +185,9 @@ export function commandTest(mf, cmds, opts = {}) {
   const post = win(o.post), pre = win(o.pre)
   const X = mf.vx.map(f => vecPool(f, gx, gy)), Y = mf.vy.map(f => vecPool(f, gx, gy))
   if (o.clip) clipVectors(X, Y, nb, o.clip)
+  // channels from the small network (tiny.js) are scored instead of the raw
+  // displacements; the traces below still show the raw ones
+  const [A, B, ...more] = o.fields || [X, Y]
   const idx = cmds.map(t => frameOf(ts, t)).filter(i => i + pre[0] >= 0 && i + post[1] <= n)
   if (idx.length < 3) return null
   const guard = post[1] - pre[0]
@@ -186,7 +199,10 @@ export function commandTest(mf, cmds, opts = {}) {
   // few and strongly correlated, and the real alignment ends up looking
   // more extreme than its own surrogates).
   const scale = new Float64Array(nb)
-  for (let f = 0; f < n; f++) for (let b = 0; b < nb; b++) scale[b] += X[f][b] ** 2 + Y[f][b] ** 2
+  for (let f = 0; f < n; f++) for (let b = 0; b < nb; b++) {
+    scale[b] += A[f][b] ** 2 + B[f][b] ** 2
+    for (const Z of more) scale[b] += Z[f][b] ** 2
+  }
   for (let b = 0; b < nb; b++) scale[b] = scale[b] / n + 1e-9
   const norm = a => { for (let b = 0; b < nb; b++) a[b] /= scale[b]; return a }
   // only blocks on the person count (all of them without a mask); the null
@@ -199,12 +215,12 @@ export function commandTest(mf, cmds, opts = {}) {
     for (let q = 0; q < o.kernel.length; q++) lags.push(Math.round((KERNEL_T0 + q * KERNEL_DT) * fps))
   }
   const w = weights(lags, post, pre, fps, o.kernel)
-  const obs = norm(evoked(X, Y, n, nb, idx, 0, lags, w, new Float64Array(nb)))
+  const obs = norm(evoked(A, B, n, nb, idx, 0, lags, w, new Float64Array(nb), more))
   const nullMax = []
   const sum = new Float64Array(nb)
   const tmp = new Float64Array(nb)
   for (const k of shifts) {
-    norm(evoked(X, Y, n, nb, idx, k, lags, w, tmp))
+    norm(evoked(A, B, n, nb, idx, k, lags, w, tmp, more))
     let m = -Infinity
     for (let b = 0; b < nb; b++) { sum[b] += tmp[b]; if (on[b] && tmp[b] > m) m = tmp[b] }
     nullMax.push(m)
