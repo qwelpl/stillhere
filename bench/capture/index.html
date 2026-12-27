@@ -48,7 +48,8 @@ const HOW = {
   brows: 'lift your eyebrows the smallest amount you can, then relax',
 }
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
-let i = 0, stream = null
+// ?start=N picks up at run N after a break
+let i = Math.max(0, (+new URLSearchParams(location.search).get('start') || 1) - 1), stream = null
 
 function describe() {
   if (i >= PLAN.length) {
