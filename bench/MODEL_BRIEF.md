@@ -28,8 +28,8 @@ Face mode is on branch `record`: `src/app.js` (start of a run, `grab`, `finish`)
 ## 5. Baseline to beat
 
 - Real adult recordings: numbers kept local for now.
-- Held-out test: runs 5 to 12 of Aarav's recordings, scored only after the method is frozen on runs 1 to 4. The model has to raise the hit rate on respond runs at the same 5% false-alarm rate on still runs (and on still runs with random schedules). Infant benchmark numbers for face mode are in `bench/out/facemode.json` once that run finishes.
-- Recordings of Aarav stay on his Mac and never leave it. They cannot be sent to the cloud thread.
+- Held-out test: runs 5 to 12 of the author's recordings, scored only after the method is frozen on runs 1 to 4. The model has to raise the hit rate on respond runs at the same 5% false-alarm rate on still runs (and on still runs with random schedules). Infant benchmark numbers for face mode are in `bench/out/facemode.json` once that run finishes.
+- The recordings stay on the author's computer and are not shared.
 
 ## Frozen method (2026-12-27, before runs 5 to 12 were opened)
 
