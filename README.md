@@ -76,7 +76,7 @@ On the live site the clips are a computer-drawn face (`bench/scene.py`), not a r
 
 After each answer the tab circles where the movement was added and where the app found it, and can replay it four times bigger at half speed.
 
-With the AIR-400 dataset in `data/air400`, `node bench/clips.mjs` builds `demo/` from real held-out infant clips instead, and the tab uses those locally. AIR-400 is shared for non-commercial research only and shows real infants, so none of that footage is in this repo or on the live site.
+With the AIR-400 dataset in `data/air400`, `node bench/clips.mjs` builds `demo/` from real held-out infant clips instead, and the tab uses those locally. AIR-400 is shared for non-commercial research only and shows real infants, so none of that footage is in the current files of this repo or on the live site. One early app screenshot with an AIR-400 frame (docs/result-replay.jpg) is still in an old commit, from before it was removed.
 
 ## Run
 
@@ -111,6 +111,6 @@ No dependencies. Everything runs on the phone; no video leaves it, and the saved
 
 - Claude, an AI assistant from Anthropic, helped come up with the idea and wrote most of the code and text.
 
-The git history was rewritten on 2026-12-26 to remove frames of the AIR-400 dataset before the repo went public, so every commit shows that date. Work started on 2026-12-16.
+The git history was rewritten on 2026-12-26 to remove most AIR-400 frames and the demo videos made from them before the repo went public, so most commit times shown are from that day. Work started on 2026-12-16.
 - Person detection: MediaPipe Tasks Vision and EfficientDet-Lite0 (Google, Apache 2.0), in `vendor/`.
 - Demo video: animated scenes in `docs/video/anim/` (rendered in headless Chrome, music synthesised in `music.py`).
