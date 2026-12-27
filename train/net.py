@@ -15,7 +15,7 @@ class Tiny(nn.Module):
         if net:
             s.inp=nn.Conv2d(8,c,1); s.b=nn.ModuleList()
             for l in range(layers):
-                s.b.append(nn.ModuleList([nn.Conv2d(c,c,(kt,1),padding=(kt//2,0),groups=c),nn.Conv2d(c,c,3,padding=1,groups=c),nn.Conv2d(c,c,1)]))
+                s.b.append(nn.ModuleList([nn.Conv2d(c,c,(kt,1),groups=c),nn.Conv2d(c,c,3,padding=1,groups=c),nn.Conv2d(c,c,1)]))
             s.out=nn.Conv2d(c,2*k,1); s.k=k
             nn.init.normal_(s.out.weight,std=.02); nn.init.zeros_(s.out.bias)
     def feats(s,v,m):
@@ -27,7 +27,8 @@ class Tiny(nn.Module):
         T=len(v); X=torch.cat([u/(1+u.abs()*.3),up/(1+a*.5),a/(1+a),torch.log(rb/g).expand(T,-1,-1,-1),m[None,None].float().expand(T,-1,-1,-1),torch.log(g).expand(T,1,*v.shape[2:])],1)
         h=s.inp(X); T,C,ny,nx=h.shape
         for t,sp,pt in s.b:
-            q=t(h.permute(1,0,2,3).reshape(1,C,T,-1)).reshape(C,T,ny,nx).permute(1,0,2,3).contiguous()
+            q=h.permute(1,0,2,3).reshape(1,C,T,-1); k=t.weight.shape[2]//2     # time wraps, so no frame knows it is near an end
+            q=t(torch.cat([q[:,:,-k:],q,q[:,:,:k]],2)).reshape(C,T,ny,nx).permute(1,0,2,3).contiguous()
             h=h+pt(F.gelu(sp(q),approximate='tanh'))
         o=s.out(h)                                 # T,2k,y,x
         base=up/(1+a/s.clip)
@@ -44,3 +45,9 @@ class Tiny(nn.Module):
         return s.stat(s.feats(d['v'] if v is None else v,d['m']),d['m'],d['idx'] if idx is None else idx)
 def pval(S,T):
     g=45; M=S.max(1).values; n=M[g:T-g+1]; return (1+(n>=M[0]).sum().item())/(len(n)+1)
+
+def pcal(S,T):
+    """how unusual is the real schedule's rank, among the ranks every shifted schedule gets the same way"""
+    g=45; M=S.max(1).values; k=torch.arange(T); D=(k[None]-k[:,None]).abs(); D=torch.minimum(D,T-D)
+    c=((M[None]>=M[:,None])&(D>=g)).sum(1)       # shifts at least 4.5 s away that score as high
+    return (c<=c[0]).float().mean().item()

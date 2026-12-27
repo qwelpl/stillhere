@@ -62,8 +62,11 @@ export function tinyFields(mf, mask, W) {
       const f = H[c], s = S[c]
       tmp.fill(L.t.b[c])
       for (let k = 0; k < kt; k++) {
-        const wt = L.t.w[c * kt + k], d = (k - hk) * B
-        for (let i = Math.max(0, -d), e = Math.min(N, N - d); i < e; i++) tmp[i] += wt * f[i + d]
+        // time wraps around, like the schedule shifts do: a network that can
+        // tell it is near the end of the recording says yes too often
+        const wt = L.t.w[c * kt + k], d = ((k - hk) * B + N) % N
+        for (let i = 0; i < N - d; i++) tmp[i] += wt * f[i + d]
+        for (let i = N - d; i < N; i++) tmp[i] += wt * f[i + d - N]
       }
       s.fill(L.s.b[c])
       for (let k = 0; k < 9; k++) {
