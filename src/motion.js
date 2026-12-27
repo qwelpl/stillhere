@@ -11,6 +11,7 @@ export class MotionField {
     const bs = opts.block || 8
     this.gx = Math.floor(w / bs); this.gy = Math.floor(h / bs)
     this.bs = bs
+    this.rigid = !!opts.rigid
     this.hist = []
     this.ts = []
     this.vx = []    // per frame: Float32Array(nb), local displacement in px
@@ -74,10 +75,12 @@ export class MotionField {
     // still shared by most blocks; the median is a sturdier estimate of it
     const mx = median(vx), my = median(vy)
     const m = new Float32Array(nb)
-    for (let b = 0; b < nb; b++) {
-      vx[b] -= mx; vy[b] -= my
-      m[b] = Math.hypot(vx[b], vy[b])
-    }
+    for (let b = 0; b < nb; b++) { vx[b] -= mx; vy[b] -= my }
+    // a face that fills the picture: take out the whole head's movement too
+    // (shift, turn, nod, leaning in), so only parts of the face that move
+    // against the rest of it are left
+    if (this.rigid) removeAffine(vx, vy, this.gx, this.gy)
+    for (let b = 0; b < nb; b++) m[b] = Math.hypot(vx[b], vy[b])
     this.ts.push(t)
     this.vx.push(vx); this.vy.push(vy)
     this.mag.push(m)
@@ -92,6 +95,49 @@ export function motionOf(frames, w, h, fps, opts) {
   const mf = new MotionField(w, h, opts)
   for (let i = 0; i < frames.length; i++) mf.push(frames[i], i / fps)
   return mf
+}
+
+// robust affine fit v = [a b c; d e f] [x y 1] over all blocks, subtracted
+// in place; reweighted twice so a lip moving on its own doesn't pull the fit
+function removeAffine(vx, vy, gx, gy) {
+  const nb = gx * gy
+  const wt = new Float64Array(nb).fill(1)
+  let px = [0, 0, 0], py = [0, 0, 0]
+  for (let it = 0; it < 3; it++) {
+    const A = [0, 0, 0, 0, 0, 0, 0, 0, 0], bx = [0, 0, 0], by = [0, 0, 0]
+    for (let b = 0; b < nb; b++) {
+      const u = [(b % gx) / gx - 0.5, Math.floor(b / gx) / gy - 0.5, 1], w = wt[b]
+      for (let i = 0; i < 3; i++) {
+        bx[i] += w * u[i] * vx[b]; by[i] += w * u[i] * vy[b]
+        for (let j = 0; j < 3; j++) A[3 * i + j] += w * u[i] * u[j]
+      }
+    }
+    px = solve3(A, bx); py = solve3(A, by)
+    if (!px || !py) return
+    const r = new Float64Array(nb)
+    for (let b = 0; b < nb; b++) {
+      const u0 = (b % gx) / gx - 0.5, u1 = Math.floor(b / gx) / gy - 0.5
+      r[b] = Math.hypot(vx[b] - (px[0] * u0 + px[1] * u1 + px[2]), vy[b] - (py[0] * u0 + py[1] * u1 + py[2]))
+    }
+    const c = 2.5 * (median(r) + 1e-3)
+    for (let b = 0; b < nb; b++) wt[b] = r[b] < c ? (1 - (r[b] / c) ** 2) ** 2 : 0
+  }
+  for (let b = 0; b < nb; b++) {
+    const u0 = (b % gx) / gx - 0.5, u1 = Math.floor(b / gx) / gy - 0.5
+    vx[b] -= px[0] * u0 + px[1] * u1 + px[2]
+    vy[b] -= py[0] * u0 + py[1] * u1 + py[2]
+  }
+}
+
+function solve3(A, b) {
+  const [a, bb, c, d, e, f, g, h, k] = A
+  const det = a * (e * k - f * h) - bb * (d * k - f * g) + c * (d * h - e * g)
+  if (Math.abs(det) < 1e-12) return null
+  return [
+    (b[0] * (e * k - f * h) - bb * (b[1] * k - f * b[2]) + c * (b[1] * h - e * b[2])) / det,
+    (a * (b[1] * k - f * b[2]) - b[0] * (d * k - f * g) + c * (d * b[2] - b[1] * g)) / det,
+    (a * (e * b[2] - b[1] * h) - bb * (d * b[2] - b[1] * g) + b[0] * (d * h - e * g)) / det,
+  ]
 }
 
 function median(a) {

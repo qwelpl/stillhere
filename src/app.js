@@ -4,6 +4,7 @@ import { rng, schedule, COMMANDS } from './protocol.js'
 import { drawHeat, drawNull, drawTraces, drawTimeline } from './draw.js'
 import { initEye } from './eye.js'
 import { loadDetector, findPerson, boxMask, union } from './person.js'
+import { loadFace, findFace, areaBox, spotName, AREA_NAMES, faceCrop, inCrop } from './face.js'
 
 const $ = id => document.getElementById(id)
 const LONG = 320, FPS = 10, BLOCK = 12
@@ -12,6 +13,9 @@ const PROTOS = {
   short: { rest: 10, n: 6, isi: [6, 9] },
 }
 const TAIL = 5 // seconds kept after the last command
+// face mode: the face crop is measured at this width in 8 px blocks
+const CROP_W = 160, CROP_BLOCK = 8
+const FACE_CMDS = ['mouth', 'eyes', 'brows']
 
 // --- views
 const views = ['setup', 'result', 'record', 'eye', 'how']
@@ -39,10 +43,18 @@ let replayCmds = null
 
 async function startCam() {
   if (replay) {
-    const list = await (await fetch('demo/clips.json')).json()
-    const c = list.find(x => x.file === replay + '.mp4')
-    replayCmds = c.cmds.map(([start, end]) => ({ start, end }))
-    cam.src = 'demo/' + c.file
+    if (replay.startsWith('capture/')) {
+      // a recording from bench/capture (local only)
+      const m = await (await fetch('data/' + replay + '.json')).json()
+      replayCmds = m.starts.map((start, i) => ({ start, end: m.ends[i] }))
+      $('cmd').value = m.cmd
+      cam.src = 'data/' + replay + '.webm'
+    } else {
+      const list = await (await fetch('demo/clips.json')).json()
+      const c = list.find(x => x.file === replay + '.mp4')
+      replayCmds = c.cmds.map(([start, end]) => ({ start, end }))
+      cam.src = 'demo/' + c.file
+    }
     cam.loop = false
     await new Promise(r => cam.onloadeddata = r)
     $('camhint').hidden = true
@@ -112,13 +124,16 @@ function camError(e) {
 
 $('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam() }
 
-function grab() {
+// crop: a fixed part of the frame (fractions) to measure instead of all of it
+function grab(crop) {
   const vw = cam.videoWidth, vh = cam.videoHeight
   if (!vw) return null
-  const k = LONG / Math.max(vw, vh)
-  const w = Math.round(vw * k), h = Math.round(vh * k)
+  const sx = crop ? crop.x * vw : 0, sy = crop ? crop.y * vh : 0
+  const sw = crop ? crop.w * vw : vw, sh = crop ? crop.h * vh : vh
+  const k = (crop ? CROP_W : LONG) / (crop ? sw : Math.max(sw, sh))
+  const w = Math.round(sw * k), h = Math.round(sh * k)
   if (work.width !== w || work.height !== h) { work.width = w; work.height = h }
-  wctx.drawImage(cam, 0, 0, w, h)
+  wctx.drawImage(cam, sx, sy, sw, sh, 0, 0, w, h)
   const d = wctx.getImageData(0, 0, w, h).data
   const g = new Float32Array(w * h)
   for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]
@@ -181,13 +196,18 @@ $('go').onclick = () => {
   const sham = $('sham').checked
   // iOS only lets speech start from a tap; prime it now
   if ('speechSynthesis' in window && !sham) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(' '), { volume: 0 }))
+  // a face command with a face in view: measure on the face itself
+  let crop = null
+  if (FACE_CMDS.includes($('cmd').value)) {
+    try { const pts = findFace(cam); if (pts) crop = faceCrop(pts) } catch { }
+  }
   const t0 = performance.now()
   if (replay) { cam.currentTime = 0; cam.playbackRate = +(new URLSearchParams(location.search).get('rate') || 1); cam.play() }
   run = {
     cmd: $('cmd').value, sham, seed, proto, cmds, ends: [], next: 0,
     clock: replay ? () => cam.currentTime : () => (performance.now() - t0) / 1000,
     mf: null, last: 0, shakes: 0, frames: 0, energy: [], snap: null, done: false,
-    box: null, looked: -1e9,
+    box: null, looked: -1e9, area: null, face: null, crop,
   }
   $('controls').hidden = true
   $('running').hidden = false
@@ -212,9 +232,9 @@ function loop() {
   const t = r.clock()
   if (t - r.last >= 1 / FPS - 0.004) {
     r.last = t
-    const f = grab()
+    const f = grab(r.crop)
     if (f) {
-      if (!r.mf) r.mf = new MotionField(f.w, f.h, { block: BLOCK, lag: 1 })
+      if (!r.mf) r.mf = new MotionField(f.w, f.h, r.crop ? { block: CROP_BLOCK, lag: 1, rigid: true } : { block: BLOCK, lag: 1 })
       if (r.mf.push(f.g, t)) {
         const m = r.mf.mag[r.mf.mag.length - 1]
         const top = Float32Array.from(m).sort()
@@ -230,6 +250,10 @@ function loop() {
   if (t - r.looked >= 8) {
     r.looked = t
     try { r.box = union(r.box, findPerson(cam)) } catch { }
+    try {
+      const pts = findFace(cam)
+      if (pts) { r.face = pts; r.area = union(r.area, areaBox(pts, r.cmd)) }
+    } catch { }
   }
 
   const c = r.cmds[r.next]
@@ -268,27 +292,55 @@ function finish(r) {
   $('clock').hidden = true
   $('controls').hidden = false
   $('running').hidden = true
-  // the picture the heat map sits on
+  // the picture the heat map sits on (just the face in face mode)
+  const c = r.crop || { x: 0, y: 0, w: 1, h: 1 }
+  const vw = cam.videoWidth, vh = cam.videoHeight
   const snap = document.createElement('canvas')
-  snap.width = cam.videoWidth; snap.height = cam.videoHeight
-  snap.getContext('2d').drawImage(cam, 0, 0)
-  const mask = boxMask(r.box, r.mf.gx, r.mf.gy)
+  snap.width = Math.round(c.w * vw); snap.height = Math.round(c.h * vh)
+  snap.getContext('2d').drawImage(cam, c.x * vw, c.y * vh, c.w * vw, c.h * vh, 0, 0, snap.width, snap.height)
+  // the part of the face the command is about if a face was found, else the
+  // whole face crop, else the person, else everything
+  let look, areaName = null
+  if (r.crop) {
+    const a = inCrop(r.area, c)
+    look = enough(a, r.mf) ? a : null
+    areaName = look ? AREA_NAMES[r.cmd] : 'the face'
+  } else {
+    const a = enough(r.area, r.mf) ? r.area : null
+    look = a || r.box
+    if (a) areaName = AREA_NAMES[r.cmd]
+  }
+  const mask = boxMask(look, r.mf.gx, r.mf.gy)
   const res = commandTest(r.mf, r.ends, { mask, kernel })
-  if (res) res.mask = mask, res.box = r.box
+  if (res) {
+    res.mask = mask, res.box = look, res.area = areaName
+    const { gx, gy } = r.mf
+    const bx = c.x + c.w * (res.best % gx + 0.5) / gx, by = c.y + c.h * (Math.floor(res.best / gx) + 0.5) / gy
+    res.spot = spotName(r.face, bx, by)
+  }
   lastReport = { r, res }
+  window.lastRun = lastReport
   render(r, res, snap)
+  show('result')
   runs.push({
     when: new Date(), r, res,
     heat: res ? $('heat').toDataURL('image/jpeg', 0.85) : null,
     traces: res ? $('traces').toDataURL('image/png') : null,
   })
-  show('result')
+}
+
+// a face area smaller than a few blocks is too small to test on its own
+function enough(box, mf) {
+  if (!box) return false
+  const m = boxMask(box, mf.gx, mf.gy)
+  return m.reduce((a, b) => a + b, 0) >= 6
 }
 
 let lastReport = null
 // every finished run this session, for the bedside record
 const runs = []
 loadDetector().catch(() => { })
+loadFace().catch(() => { })
 // response shape learned from the tuning clips (bench/learn.mjs); the flat
 // window is used if it can't be loaded
 let kernel = null
@@ -305,11 +357,14 @@ function render(r, res, snap) {
   v.className = 'verdict ' + (yes ? 'yes' : 'no')
   const what = COMMANDS[r.cmd].label.toLowerCase()
   v.innerHTML = yes
-    ? `<h2>Movement followed the command</h2><p>After "${what}", movement at one spot was larger than at <span class="num">${Math.round((1 - res.p) * 100)}%</span> of ${res.shifts} shifted schedules. Chance of a result this strong with no response: <span class="num">p = ${res.p.toFixed(3)}</span>, corrected for every spot ${res.box ? 'on the person' : 'in the picture'}.</p>`
+    ? `<h2>Movement followed the command</h2><p>After "${what}", movement ${res.spot ? 'at the ' + res.spot : 'at one spot'} was larger than at <span class="num">${Math.round((1 - res.p) * 100)}%</span> of ${res.shifts} shifted schedules. Chance of a result this strong with no response: <span class="num">p = ${res.p.toFixed(3)}</span>, corrected for every spot ${res.area ? 'around ' + res.area : res.box ? 'on the person' : 'in the picture'}.</p>`
     : `<h2>No movement tied to the command</h2><p><span class="num">p = ${res.p.toFixed(2)}</span>. This is not evidence that they can't hear you: sedation, fatigue, a tube over the mouth or a moved camera can all hide a response. Try another command or another time of day.</p>`
-  v.innerHTML += res.box
+  v.innerHTML += res.area
+    ? `<p class="small">Only the area around ${res.area} was tested (dashed box, found by on-device face landmarks). Check that the box is on the patient's face.</p>`
+    : res.box
     ? `<p class="small">Only the person was tested (dashed box, found by an on-device detector). Check that the box is on the patient.</p>`
     : '<p class="small">No person was found in the picture, so every spot was tested.</p>'
+  if (r.crop) v.innerHTML += '<p class="small">Face mode: measured on a zoomed crop of the face, with the movement of the whole head taken out, so only parts of the face moving on their own count.</p>'
   if (r.sham) v.innerHTML += '<p>This was a control run: the commands were muted, so a "yes" here would be a false alarm.</p>'
   if (r.shakes / Math.max(1, r.frames) > 0.1) v.innerHTML += `<p>The camera moved in ${Math.round(100 * r.shakes / r.frames)}% of frames.</p>`
   drawHeat($('heat'), snap, res, r.mf)
@@ -359,7 +414,7 @@ function buildSheet() {
   if (hits.length) {
     const what = COMMANDS[key.r.cmd].label
     head = `Movement followed "${what}" in ${hits.length} of ${real.length} test${real.length > 1 ? 's' : ''}`
-    meaning = `In ${hits.length === 1 ? 'that test' : 'those tests'}, movement at one spot on the person lined up with the spoken command more closely than it lined up with the same command times slid to other moments in the recording. When nobody responds, a result at least this strong comes up in about ${Math.max(0.1, key.res.p * 100).toFixed(1)}% of tests (p = ${key.res.p.toFixed(3)}, strongest result).`
+    meaning = `In ${hits.length === 1 ? 'that test' : 'those tests'}, movement ${key.res.spot ? 'at the ' + key.res.spot : 'at one spot on the person'} lined up with the spoken command more closely than it lined up with the same command times slid to other moments in the recording. When nobody responds, a result at least this strong comes up in about ${Math.max(0.1, key.res.p * 100).toFixed(1)}% of tests (p = ${key.res.p.toFixed(3)}, strongest result).`
     next = 'Show this page to the doctor or nurse in charge. Ask them to repeat the bedside exam using the same command, and ask whether testing for hidden awareness (fMRI or EEG) is possible before any decision about care. Repeating the test at another time and doing a control run makes a "yes" more convincing.'
   } else if (real.length) {
     head = `No movement tied to the command in ${real.length} test${real.length > 1 ? 's' : ''}`
@@ -394,7 +449,7 @@ function buildSheet() {
     <table><thead><tr><th>#</th><th>Time</th><th>Command</th><th>Times said</th><th>Result</th><th>Chance</th><th>Camera moved</th></tr></thead><tbody>${rows}</tbody></table>
     ${pics}
     <h3>How the test works</h3>
-    <p class="fine">The phone said the command on an irregular schedule and measured movement in small blocks of the picture${key?.res?.box ? ' on the person found by an on-device detector' : ''}, with the shift of the whole picture removed. The real command times were compared with the same times slid to every other point in the recording. The best block counts, and the threshold is set so that only 1 test in 20 says yes when nobody responds, however many blocks are checked.</p>
+    <p class="fine">The phone said the command on an irregular schedule and measured movement in small blocks of the picture${key?.res?.area ? ' around ' + key.res.area + ', found by on-device face landmarks' : key?.res?.box ? ' on the person found by an on-device detector' : ''}, with the shift of the whole picture${key?.r?.crop ? ' and of the whole head' : ''} removed. The real command times were compared with the same times slid to every other point in the recording. The best block counts, and the threshold is set so that only 1 test in 20 says yes when nobody responds, however many blocks are checked.</p>
     <p class="fine">Stillhere is a research prototype. It has been tested on recordings, not on patients, and it does not diagnose anything. stillhere-eta.vercel.app</p>`
 }
 

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stillhere recording session</title>
+<style>
+  body { margin: 0; background: #12161a; color: #e7e4dc; font: 16px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  video { width: 100%; border-radius: 8px; background: #000; transform: scaleX(-1); }
+  .card { background: #1a1f24; border: 1px solid #2c333a; border-radius: 8px; padding: 14px 16px; }
+  .big { font-size: 22px; font-weight: 650; margin: 0 0 6px; }
+  .respond { color: #5fc4a8; }
+  .still { color: #e3a63b; }
+  button { font: inherit; padding: 10px 18px; border-radius: 6px; border: 0; background: #e7e4dc; color: #12161a; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .4; }
+  .dim { color: #8d949b; font-size: 14px; }
+  .cmd { position: fixed; top: 20px; right: 20px; background: #e3a63b; color: #1b1305; font-weight: 700; padding: 8px 14px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 style="margin:0;font-size:20px">Stillhere recording session</h1>
+  <p class="dim" style="margin:0">12 runs of about one minute. Recordings are saved to the Stillhere folder on this Mac (data/capture) and are never uploaded. Keep the laptop on a desk, sit about an arm's length away with your face filling a good part of the picture, and keep the room quiet.</p>
+  <video id="cam" playsinline muted autoplay></video>
+  <div class="card">
+    <p id="title" class="big">Allow the camera to start</p>
+    <p id="what"></p>
+    <p id="status" class="dim"></p>
+    <button id="go" disabled>Start run</button>
+    <button id="redo" hidden style="background:none;color:#e7e4dc;border:1px solid #2c333a">Redo last run</button>
+  </div>
+</main>
+<div id="said" class="cmd" hidden></div>
+<script type="module">
+import { rng, schedule, COMMANDS } from '../../src/protocol.js'
+
+const $ = id => document.getElementById(id)
+const PROTO = { rest: 10, n: 6, isi: [7, 11], speech: 1.5 }
+const TAIL = 6
+// R = respond with the smallest movement you can, S = hear it, stay still
+const PLAN = [
+  ['mouth', 'R'], ['mouth', 'S'], ['brows', 'R'], ['brows', 'S'],
+  ['mouth', 'S'], ['mouth', 'R'], ['mouth', 'R'], ['mouth', 'S'],
+  ['brows', 'S'], ['brows', 'R'], ['mouth', 'R'], ['mouth', 'S'],
+]
+const HOW = {
+  mouth: 'part your lips the smallest amount you can, then close them again',
+  brows: 'lift your eyebrows the smallest amount you can, then relax',
+}
+const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
+let i = 0, stream = null
+
+function describe() {
+  if (i >= PLAN.length) {
+    $('title').textContent = 'All done, thank you'
+    $('title').className = 'big'
+    $('what').textContent = 'You can close this tab.'
+    $('go').hidden = true
+    return
+  }
+  const [cmd, kind] = PLAN[i]
+  $('title').innerHTML = `Run ${i + 1} of ${PLAN.length}: ` + (kind === 'R'
+    ? `<span class="respond">respond</span>`
+    : `<span class="still">stay still</span>`)
+  $('what').textContent = kind === 'R'
+    ? `You will hear "${COMMANDS[cmd].say}" six times. Each time, ${HOW[cmd]}. Aim for a movement so small someone watching you could miss it. Otherwise sit naturally.`
+    : `You will hear "${COMMANDS[cmd].say}" six times. Do not respond to it. Sit naturally, blink, breathe and swallow as you normally would.`
+  $('status').textContent = 'About one minute. It starts with 10 seconds of quiet.'
+}
+
+function say(text, now) {
+  return new Promise(res => {
+    let done = false
+    const fin = () => { if (!done) { done = true; res(now()) } }
+    const u = new SpeechSynthesisUtterance(text)
+    u.rate = 0.9
+    u.onend = fin; u.onerror = fin
+    speechSynthesis.speak(u)
+    setTimeout(fin, 4000)
+  })
+}
+
+async function runOne() {
+  const [cmd, kind] = PLAN[i]
+  const seed = (Math.random() * 2 ** 32) >>> 0
+  const cmds = schedule(rng(seed), PROTO)
+  $('go').disabled = true; $('redo').hidden = true
+  speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(' '), { volume: 0 }))
+  const type = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm'
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6e6 })
+  const parts = []
+  rec.ondataavailable = e => parts.push(e.data)
+  const started = new Promise(r => rec.onstart = r)
+  rec.start(1000)
+  await started
+  const t0 = performance.now()
+  const now = () => (performance.now() - t0) / 1000
+  const ends = []
+  for (const c of cmds) {
+    while (now() < c.start) { $('status').textContent = `Recording ${Math.floor(now())} s`; await new Promise(r => setTimeout(r, 100)) }
+    $('said').textContent = COMMANDS[cmd].label; $('said').hidden = false
+    ends.push(await say(COMMANDS[cmd].say, now))
+    $('said').hidden = true
+  }
+  const stopAt = ends[ends.length - 1] + TAIL
+  while (now() < stopAt) { $('status').textContent = `Recording ${Math.floor(now())} s`; await new Promise(r => setTimeout(r, 100)) }
+  const stopped = new Promise(r => rec.onstop = r)
+  rec.stop()
+  await stopped
+  const name = `${stamp}-run${String(i + 1).padStart(2, '0')}-${cmd}-${kind === 'R' ? 'respond' : 'still'}`
+  $('status').textContent = 'Saving...'
+  const s = stream.getVideoTracks()[0].getSettings()
+  await fetch(`/save?name=${name}.webm`, { method: 'PUT', body: new Blob(parts, { type }) })
+  await fetch(`/save?name=${name}.json`, { method: 'PUT', body: JSON.stringify({
+    cmd, kind, seed, ends, starts: cmds.map(c => c.start), duration: now(), width: s.width, height: s.height, fps: s.frameRate,
+  }) })
+  i++
+  describe()
+  $('go').disabled = i >= PLAN.length
+  $('redo').hidden = false
+}
+
+$('go').onclick = runOne
+$('redo').onclick = () => { i = Math.max(0, i - 1); describe(); $('go').disabled = false; $('redo').hidden = true }
+
+stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false })
+$('cam').srcObject = stream
+describe()
+$('go').disabled = false
+</script>
+</body>
+</html>

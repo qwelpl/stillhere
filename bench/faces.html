@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>face areas</title>
+<video id="v" muted playsinline></video>
+<pre id="out">loading</pre>
+<script type="module">
+// person box and face areas for each recording in ?list=<json>, for bench/people.mjs
+import { loadDetector, findPerson, union } from '../src/person.js'
+import { loadFace, findFace, areaBox } from '../src/face.js'
+const v = document.getElementById('v'), out = document.getElementById('out')
+await loadDetector()
+await loadFace()
+const list = await (await fetch(new URLSearchParams(location.search).get('list'))).json()
+const res = {}
+const seek = t => new Promise(r => { v.onseeked = r; v.currentTime = t })
+for (const [i, f] of list.entries()) {
+  v.src = f
+  await new Promise(r => v.onloadeddata = r)
+  // MediaRecorder webm has no duration until it has been read to the end
+  if (!isFinite(v.duration)) { await seek(1e6); await seek(0) }
+  let person = null, pts = null
+  const areas = { mouth: null, eyes: null, brows: null }
+  for (const t of [1, 15, 30, 45]) {
+    if (t > v.duration) break
+    await seek(t)
+    person = union(person, findPerson(v))
+    const p = findFace(v)
+    if (p) { pts = p; for (const k in areas) areas[k] = union(areas[k], areaBox(p, k)) }
+  }
+  res[f] = { person, areas, pts }
+  out.textContent = `${i + 1}/${list.length}`
+}
+window.result = res
+out.textContent = 'done'
+</script>

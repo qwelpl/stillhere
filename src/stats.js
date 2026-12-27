@@ -94,6 +94,19 @@ function vecPool(f, gx, gy) {
   return o
 }
 
+// Cap each block's displacement at clip times its median size over the whole
+// recording, so one big fidget can't outweigh several small repeats. The cap
+// is the same for every shift of the schedule, so the test stays exact.
+function clipVectors(X, Y, nb, k) {
+  const n = X.length
+  const mag = new Float32Array(n)
+  for (let b = 0; b < nb; b++) {
+    for (let f = 0; f < n; f++) mag[f] = Math.hypot(X[f][b], Y[f][b])
+    const cap = k * (Float32Array.from(mag).sort()[n >> 1] + 1e-6)
+    for (let f = 0; f < n; f++) if (mag[f] > cap) { const s = cap / mag[f]; X[f][b] *= s; Y[f][b] *= s }
+  }
+}
+
 // energy of the across-command average at every lag from pre[0] to post[1],
 // combined with weights w (one per lag)
 function evoked(X, Y, n, nb, idx, k, lags, w, out) {
@@ -161,6 +174,7 @@ export function commandTest(mf, cmds, opts = {}) {
   const win = ([a, b]) => [Math.round(a * fps), Math.max(Math.round(a * fps) + 1, Math.round(b * fps))]
   const post = win(o.post), pre = win(o.pre)
   const X = mf.vx.map(f => vecPool(f, gx, gy)), Y = mf.vy.map(f => vecPool(f, gx, gy))
+  if (o.clip) clipVectors(X, Y, nb, o.clip)
   const idx = cmds.map(t => frameOf(ts, t)).filter(i => i + pre[0] >= 0 && i + post[1] <= n)
   if (idx.length < 3) return null
   const guard = post[1] - pre[0]
