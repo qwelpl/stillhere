@@ -17,9 +17,13 @@ Try it: https://stillhere-eta.vercel.app (open on a phone, prop it up facing som
 
 Two small trained models feed into this, both on the phone. A person detector (EfficientDet-Lite0 on COCO, through MediaPipe, `src/person.js`) finds the patient, and the max is taken only over blocks inside that box. And instead of a flat post-minus-pre window, each lag from -1.5 to 3 s is weighted by a kernel learned with logistic regression on the tuning subjects (`bench/learn.mjs`, `src/kernel.json`). Both are fixed before the test runs, so the permutation test stays exact whatever they do.
 
+**Face mode.** For face commands (mouth, eyes, eyebrows), MediaPipe Face Landmarker (478 points, `src/face.js`) finds the face at Start. The face is cropped and measured at 160 px wide in 8 px blocks, and a robust affine fit of the whole head's motion (shift, turn, tilt, zoom) is removed from every frame pair (`rigid` in `src/motion.js`), so an awake person's head drift doesn't swamp a lip movement. Only blocks in the area the command names are tested, and the result names the nearest landmark spot ("lower lip", "left eyelid"). Without a face it falls back to the person box.
+
 The result screen shows where the movement was, each command's trace at that spot, and the real score against the shifted ones.
 
 A control run mutes the commands: the same procedure, where a "yes" can only be a false alarm.
+
+**Bedside record.** After one or more runs, a one-page summary to print or save as PDF: the result in plain words, what the p value means, whether a control run was done, a suggested next step for the care team, and a table of every run. It never says someone is not aware, and no video is stored.
 
 ## Benchmark
 

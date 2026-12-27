@@ -1,6 +1,6 @@
 # Input and target for a learned tiny-movement model
 
-Face mode is on branch `record`: `src/app.js` (start of a run, `grab`, `finish`), `src/face.js`, `src/motion.js`, `src/stats.js`.
+Face mode is in `src/app.js` (start of a run, `grab`, `finish`), `src/face.js`, `src/motion.js`, `src/stats.js`.
 
 ## 1. What face mode sees
 
