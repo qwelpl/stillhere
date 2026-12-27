@@ -30,3 +30,7 @@ Face mode is on branch `record`: `src/app.js` (start of a run, `grab`, `finish`)
 - Real adult (practice run 1, "open your mouth", Aarav, laptop camera at arm's length): app before p = 0.33 (whole picture) or 0.19 (person box). Face mode p = 0.027 bench, 0.029 in the browser. That is one practice run, not a result.
 - Held-out test: runs 5 to 12 of Aarav's recordings, scored only after the method is frozen on runs 1 to 4. The model has to raise the hit rate on respond runs at the same 5% false-alarm rate on still runs (and on still runs with random schedules). Infant benchmark numbers for face mode are in `bench/out/facemode.json` once that run finishes.
 - Recordings of Aarav stay on his Mac and never leave it. They cannot be sent to the cloud thread.
+
+## Frozen method (2026-12-27, before runs 5 to 12 were opened)
+
+Tuned on practice runs 1 to 4 only. Kept: face crop at 160 px, 8 px blocks, head movement removed (`rigid: true`), command area mask, learned kernel. Not kept: capping big movements (`clip`, no clear gain on runs 1 to 4), a brows-only area (no gain on run 3). Runs 5 to 12 are scored with this commit and nothing after it.
