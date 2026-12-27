@@ -231,7 +231,9 @@ export function commandTest(mf, cmds, opts = {}) {
   for (let b = 0; b < nb; b++) if (on[b] && obs[b] > zmax) { zmax = obs[b]; best = b }
   let ge = 0
   for (const v of nullMax) if (v >= zmax) ge++
-  const p = (ge + 1) / (K + 1)
+  // the network's smoother scores make this rank slightly optimistic; the
+  // factor (tiny.json) was set on the tuning actors to keep 5% false alarms
+  const p = Math.min(1, (o.cal || 1) * (ge + 1) / (K + 1))
   const alpha = o.alpha ?? 0.05
   const crit = nullMax[Math.min(K - 1, Math.floor((1 - alpha) * K))]
   // for the picture: how far each block sits above its own shifted average,

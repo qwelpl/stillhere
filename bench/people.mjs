@@ -54,7 +54,7 @@ function tests(F, ends, face, cmd) {
     const mask = am || new Uint8Array(F.fm.mf.nb).fill(1)
     F.fm.fields ||= {}
     F.fm.fields[cmd] ||= tinyFields(F.fm.mf, mask, tiny)
-    o.tiny = commandTest(F.fm.mf, ends, { mask, kernel: tiny.kernel, fields: F.fm.fields[cmd] })?.p ?? 1
+    o.tiny = commandTest(F.fm.mf, ends, { mask, kernel: tiny.kernel, fields: F.fm.fields[cmd], cal: tiny.cal })?.p ?? 1
     if (r) o.peak = Math.max(...r.traces[0].map((_, j) => r.traces.reduce((s, t) => s + t[j], 0) / r.traces.length))
   } else o.face = o.tiny = null
   return o
