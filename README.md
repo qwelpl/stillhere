@@ -13,7 +13,7 @@ Try it: https://stillhere-eta.vercel.app (open on a phone, prop it up facing som
 1. **Protocol.** 20 s of quiet baseline, then one command ("Open your mouth", "Squeeze your hand", ...) spoken eight times on an irregular schedule, 11 to 17 s apart. The phone voice or a recorded familiar voice.
 2. **Motion.** Frames are shrunk to 320 px on the long side and cut into 12 px blocks. Each block gets a Lucas-Kanade displacement against the frame one second earlier, after the whole-picture shift (phone, bed, head drift) is found coarse to fine and removed, and the median block motion is subtracted. What's left is local deformation.
 3. **Evoked response.** For every block, the displacement vectors after each command are averaged across commands at each moment 0.3 to 3 s after the command ended (minus the same for 1.5 s before it). A movement repeated on cue survives the averaging; twitching that isn't tied to the command mostly cancels.
-4. **Decision.** The whole command schedule is slid circularly to every other position in the recording and the same score is computed. Breathing, ventilators and startles are all still there in those shifted copies, just not lined up with the commands. The best block's score with the real schedule is ranked against the best block's score for every shift (a max statistic, so looking at hundreds of blocks doesn't raise the false-alarm rate). Each block is scaled by its own motion variance over the whole recording, which is the same for every shift, so the test stays exact.
+4. **Decision.** The whole command schedule is slid circularly to every other position in the recording and the same score is computed. Breathing and startles are all still there in those shifted copies, just not lined up with the commands (a ventilator should behave the same way, but no ventilator footage has been tested). The best block's score with the real schedule is ranked against the best block's score for every shift (a max statistic, so looking at hundreds of blocks doesn't raise the false-alarm rate). Each block is scaled by its own motion variance over the whole recording, which is the same for every shift, so the test stays exact.
 
 Two small trained models feed into this, both on the phone. A person detector (EfficientDet-Lite0 on COCO, through MediaPipe, `src/person.js`) finds the patient, and the max is taken only over blocks inside that box. And instead of a flat post-minus-pre window, each lag from -1.5 to 3 s is weighted by a kernel learned with logistic regression on the tuning subjects (`bench/learn.mjs`, `src/kernel.json`). Both are fixed before the test runs, so the permutation test stays exact whatever they do.
 
@@ -110,5 +110,7 @@ No dependencies. Everything runs on the phone; no video leaves it, and the saved
 ## Credits
 
 - Claude, an AI assistant from Anthropic, helped come up with the idea and wrote most of the code and text.
+
+The git history was rewritten on 2026-12-26 to remove frames of the AIR-400 dataset before the repo went public, so every commit shows that date. Work started on 2026-12-16.
 - Person detection: MediaPipe Tasks Vision and EfficientDet-Lite0 (Google, Apache 2.0), in `vendor/`.
 - Demo video: animated scenes in `docs/video/anim/` (rendered in headless Chrome, music synthesised in `music.py`).
