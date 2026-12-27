@@ -113,4 +113,3 @@ No dependencies. Everything runs on the phone; no video leaves it, and the saved
 
 The git history was rewritten on 2026-12-26 to remove most AIR-400 frames and the demo videos made from them before the repo went public, so most commit times shown are from that day. Work started on 2026-12-16.
 - Person detection: MediaPipe Tasks Vision and EfficientDet-Lite0 (Google, Apache 2.0), in `vendor/`.
-- Demo video: animated scenes in `docs/video/anim/` (rendered in headless Chrome, music synthesised in `music.py`).
