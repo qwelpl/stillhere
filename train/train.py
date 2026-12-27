@@ -36,7 +36,8 @@ while True:
         v,m=d['v'],d['m']
         if random.random()<.5: v=v.flip(3)*torch.tensor([-1.,1.])[None,:,None,None]; m=m.flip(1)
         if random.random()<.3: v=v+random.random()*.15*torch.randn_like(v)
-        S=M.stat(M.feats(v,m),m,d['idx']); T=len(v)
+        T=len(v); k=random.randrange(T); v=v.roll(k,0)      # commands land anywhere, as likely across the seam as not
+        S=M.stat(M.feats(v,m),m,[(i+k)%T for i in d['idx']])
         L=torch.logsumexp(lt.exp()*S,1); L=torch.cat([L[:1],L[45:T-44]])
         l=torch.logsumexp(L,0)-L[0]; (l/8).backward(); run.append(l.item()-math.log(len(L)))
     nn.utils.clip_grad_norm_(M.parameters(),1.); opt.step(); step+=1
