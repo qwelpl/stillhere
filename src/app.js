@@ -14,10 +14,10 @@ const PROTOS = {
 const TAIL = 5 // seconds kept after the last command
 
 // --- views
-const views = ['setup', 'result', 'eye', 'how']
+const views = ['setup', 'result', 'record', 'eye', 'how']
 function show(v) {
   for (const id of views) $(id).hidden = id !== v
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v || (v === 'result' && b.dataset.go === 'setup')))
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === v || ((v === 'result' || v === 'record') && b.dataset.go === 'setup')))
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (run) return
@@ -277,10 +277,17 @@ function finish(r) {
   if (res) res.mask = mask, res.box = r.box
   lastReport = { r, res }
   render(r, res, snap)
+  runs.push({
+    when: new Date(), r, res,
+    heat: res ? $('heat').toDataURL('image/jpeg', 0.85) : null,
+    traces: res ? $('traces').toDataURL('image/png') : null,
+  })
   show('result')
 }
 
 let lastReport = null
+// every finished run this session, for the bedside record
+const runs = []
 loadDetector().catch(() => { })
 // response shape learned from the tuning clips (bench/learn.mjs); the flat
 // window is used if it can't be loaded
@@ -328,3 +335,75 @@ $('save').onclick = () => {
   a.click()
 }
 
+
+// --- bedside record: one printable page with every run from this session
+
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
+const clockTime = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+function outcome(x) {
+  if (!x.res) return 'Not enough clean recording'
+  return x.res.p < 0.05 ? 'Movement followed the command' : 'No movement tied to the command'
+}
+
+function buildSheet() {
+  const real = runs.filter(x => !x.r.sham && x.res)
+  const ctrl = runs.filter(x => x.r.sham && x.res)
+  const hits = real.filter(x => x.res.p < 0.05)
+  const falseCtrl = ctrl.filter(x => x.res.p < 0.05)
+  const key = hits.length ? hits.reduce((a, b) => (b.res.p < a.res.p ? b : a)) : real[real.length - 1] || runs[runs.length - 1]
+  const who = $('who').value.trim()
+  const day = runs[0].when.toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' })
+
+  let head, meaning, next
+  if (hits.length) {
+    const what = COMMANDS[key.r.cmd].label
+    head = `Movement followed "${what}" in ${hits.length} of ${real.length} test${real.length > 1 ? 's' : ''}`
+    meaning = `In ${hits.length === 1 ? 'that test' : 'those tests'}, movement at one spot on the person lined up with the spoken command more closely than it lined up with the same command times slid to other moments in the recording. When nobody responds, a result at least this strong comes up in about ${Math.max(0.1, key.res.p * 100).toFixed(1)}% of tests (p = ${key.res.p.toFixed(3)}, strongest result).`
+    next = 'Show this page to the doctor or nurse in charge. Ask them to repeat the bedside exam using the same command, and ask whether testing for hidden awareness (fMRI or EEG) is possible before any decision about care. Repeating the test at another time and doing a control run makes a "yes" more convincing.'
+  } else if (real.length) {
+    head = `No movement tied to the command in ${real.length} test${real.length > 1 ? 's' : ''}`
+    meaning = 'Nothing on the person moved in time with the commands more than chance would explain. This is not evidence that they cannot hear or understand. Sedation, tiredness, a tube over the mouth or a camera that moved can all hide a response.'
+    next = 'Try another command, another time of day, or when sedation is lower. A single "no" should not change any decision about care.'
+  } else {
+    head = 'Only control runs so far'
+    meaning = 'Control runs mute the commands, so they show what a "no" looks like on this person. Run a test with the commands spoken to get a result.'
+    next = 'Run a test with the commands spoken.'
+  }
+  let ctrlLine = ''
+  if (ctrl.length) ctrlLine = `${ctrl.length} control run${ctrl.length > 1 ? 's' : ''} with the commands muted ${falseCtrl.length ? `gave ${falseCtrl.length} false "yes", which makes the results above less certain` : 'found nothing, as it should'}.`
+  else if (real.length) ctrlLine = 'No control run was done. A control run (commands muted) on the same person shows what a "no" looks like and makes the result easier to trust.'
+
+  const rows = runs.map((x, i) => {
+    const moved = x.r.shakes / Math.max(1, x.r.frames)
+    return `<tr><td class="n">${i + 1}</td><td class="n">${clockTime(x.when)}</td><td>${esc(COMMANDS[x.r.cmd].label)}${x.r.sham ? ' (control, muted)' : ''}</td><td>${x.r.cmds.length}</td><td>${outcome(x)}</td><td class="n">${x.res ? 'p = ' + x.res.p.toFixed(3) : '-'}</td><td class="n">${Math.round(moved * 100)}%</td></tr>`
+  }).join('')
+
+  const pics = key?.res && $('pic').checked ? `<h3>${hits.length ? 'Strongest result' : 'Most recent test'} (run ${runs.indexOf(key) + 1})</h3><div class="pics">
+    <div><img src="${key.heat}" alt="heat map"><p>Where movement followed the command. Outlined blocks clear the 5% threshold.</p></div>
+    <div><img src="${key.traces}" alt="traces"><p>Movement at the strongest spot after each command. Shaded is the window that is scored.</p></div></div>` : ''
+
+  $('sheet').innerHTML = `
+    <h1>Stillhere bedside record</h1>
+    <p class="meta">${esc(day)}${who ? ' &middot; ' + esc(who) : ''} &middot; ${runs.length} run${runs.length > 1 ? 's' : ''} &middot; made on this phone, video not stored</p>
+    <p class="head${hits.length ? ' yes' : ''}">${esc(head)}</p>
+    <p>${meaning}</p>
+    ${ctrlLine ? `<p>${ctrlLine}</p>` : ''}
+    <div class="box"><b>Suggested next step.</b> ${next}</div>
+    <h3>Every run</h3>
+    <table><thead><tr><th>#</th><th>Time</th><th>Command</th><th>Times said</th><th>Result</th><th>Chance</th><th>Camera moved</th></tr></thead><tbody>${rows}</tbody></table>
+    ${pics}
+    <h3>How the test works</h3>
+    <p class="fine">The phone said the command on an irregular schedule and measured movement in small blocks of the picture${key?.res?.box ? ' on the person found by an on-device detector' : ''}, with the shift of the whole picture removed. The real command times were compared with the same times slid to every other point in the recording. The best block counts, and the threshold is set so that only 1 test in 20 says yes when nobody responds, however many blocks are checked.</p>
+    <p class="fine">Stillhere is a research prototype. It has been tested on recordings, not on patients, and it does not diagnose anything. stillhere-eta.vercel.app</p>`
+}
+
+$('rec').onclick = () => {
+  if (!runs.length) return
+  buildSheet()
+  show('record')
+  window.scrollTo(0, 0)
+}
+$('who').oninput = $('pic').onchange = () => runs.length && buildSheet()
+$('print').onclick = () => window.print()
+$('back').onclick = () => show('result')

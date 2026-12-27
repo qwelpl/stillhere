@@ -92,8 +92,24 @@
     </figure>
     <div class="row">
       <button id="again" class="primary">New test</button>
-      <button id="save" class="ghost">Save report</button>
+      <button id="rec" class="primary">Bedside record</button>
+      <button id="save" class="ghost">Save data</button>
     </div>
+  </section>
+
+  <section id="record" class="view" hidden>
+    <div class="panel noprint">
+      <p class="lede">One page for the care team, with every run from this session. Nothing leaves the phone unless you print or share it.</p>
+      <div class="row">
+        <label>Patient or bed (optional)<input id="who" autocomplete="off" placeholder="e.g. Bed 4"></label>
+        <label class="check"><input type="checkbox" id="pic" checked> Include the picture</label>
+      </div>
+      <div class="row">
+        <button id="print" class="primary">Print or save as PDF</button>
+        <button id="back" class="ghost">Back</button>
+      </div>
+    </div>
+    <article id="sheet" class="sheet"></article>
   </section>
 
   <section id="eye" class="view" hidden>
