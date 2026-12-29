@@ -113,7 +113,7 @@ No dependencies. Everything runs on the phone; no video leaves it, and the saved
 
 ## Credits
 
-- Claude, an AI assistant from Anthropic, helped come up with the idea and wrote most of the code and text.
+- I used Claude Code to help write the code, mainly the user interface and parts of the backend. The core idea, the approach, and the design decisions were mine.
 
 The git history was rewritten on 2026-12-26 to remove most AIR-400 frames and the demo videos made from them before the repo went public, so most commit times shown are from that day. Work started on 2026-12-16.
 - Person detection: MediaPipe Tasks Vision and EfficientDet-Lite0 (Google, Apache 2.0), in `vendor/`.
